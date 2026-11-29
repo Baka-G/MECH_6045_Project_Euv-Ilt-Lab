@@ -1,0 +1,3127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An interactive High-NA EUV lithography simulator with Fourier optics, stochastic resist exposure and live inverse lithography.">
+  <meta name="theme-color" content="#10101a">
+  <title>EUV–ILT Lab · High-NA Lithography Simulator</title>
+  <style>
+:root {
+  color-scheme: dark;
+  --bg: #111017;
+  --surface: #1a1823;
+  --surface-raised: #211e2d;
+  --surface-inset: #14121d;
+  --line: #333043;
+  --line-active: #6d5e9a;
+  --text: #f1edf8;
+  --muted: #b5adca;
+  --soft: #948ba8;
+  --lavender: #c9b7ff;
+  --lavender-strong: #ae97f5;
+  --mint: #8ee8d0;
+  --warning: #ffbb89;
+  --danger: #ff9fae;
+  --sans: Inter, 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', sans-serif;
+  --mono: 'Cascadia Code', 'SFMono-Regular', Consolas, monospace;
+  --radius: 13px;
+  --gutter: clamp(16px, 3.4vw, 54px);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { min-height: 100%; scroll-behavior: smooth; }
+body {
+  min-height: 100vh;
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select { font: inherit; }
+button, select, input[type='range'] { cursor: pointer; }
+button { color: inherit; }
+button:disabled, input:disabled, select:disabled { cursor: not-allowed; opacity: .47; }
+button, a, input, select { -webkit-tap-highlight-color: transparent; }
+a { color: var(--lavender); text-underline-offset: .19em; }
+a:hover { color: var(--text); }
+:focus-visible { outline: 2px solid var(--lavender); outline-offset: 3px; }
+h1, h2, h3, p, figure, dl, dd { margin: 0; }
+canvas { display: block; max-width: 100%; }
+svg { flex: none; vertical-align: middle; }
+::selection { background: #5c478e; color: #fff; }
+.shell { width: min(100%, 1516px); margin-inline: auto; padding-inline: var(--gutter); }
+.skip-link { position: fixed; z-index: 3; top: 10px; left: 10px; padding: 8px 14px; transform: translateY(calc(-100% - 15px)); border-radius: 6px; background: var(--lavender); color: #211535; font-weight: 650; }
+.skip-link:focus { transform: none; color: #211535; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.site-header { border-bottom: 1px solid #2c2839; background: #14121c; }
+.header-inner { min-height: 61px; display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.brand { display: inline-flex; align-items: center; gap: 11px; color: var(--text); text-decoration: none; }
+.brand-mark {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  place-items: center;
+  border: 1px solid #655583;
+  border-radius: 9px;
+  background: #2d2344;
+  color: var(--lavender);
+  font-size: 1.35rem;
+  line-height: 1;
+}
+.brand-mark svg { width: 21px; height: 21px; }
+.brand-name { display: block; font-size: 1rem; font-weight: 730; letter-spacing: -.025em; line-height: 1.15; }
+.brand-sub { display: block; color: var(--soft); font-size: .76rem; line-height: 1.35; }
+.header-meta { display: flex; align-items: center; gap: 14px; color: var(--muted); font: .78rem var(--mono); }
+.header-meta .status, .header-meta .badge { padding: 5px 9px; border: 1px solid #354841; border-radius: 5px; background: #172522; color: var(--mint); }
+.header-meta .status i { display: inline-block; width: 6px; height: 6px; margin-right: 3px; border-radius: 50%; background: var(--mint); vertical-align: .12em; }
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 176px;
+  align-items: end;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 25px 0 22px;
+  overflow: hidden;
+}
+.hero::before {
+  position: absolute;
+  z-index: -2;
+  inset: 0 -16px 0 38%;
+  background: radial-gradient(ellipse at 68% 62%, #37285890 0%, #211a3482 37%, transparent 72%);
+  content: '';
+  pointer-events: none;
+}
+.hero::after {
+  position: absolute;
+  z-index: -1;
+  inset: 5% 0 0 49%;
+  background: repeating-radial-gradient(ellipse at 80% 120%, transparent 0 18px, #a682df1c 19px 20px);
+  mask-image: linear-gradient(90deg, transparent, #000 45%, #000 80%, transparent);
+  content: '';
+  pointer-events: none;
+}
+.hero-copy { max-width: 840px; }
+.eyebrow, .section-label, .panel-eyebrow {
+  color: var(--lavender);
+  font: 600 .76rem/1.4 var(--mono);
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.hero h1 { margin-top: 9px; color: #f7f3fd; font-size: clamp(2.15rem, 4.1vw, 4.1rem); font-weight: 720; letter-spacing: -.055em; line-height: 1.08; text-wrap: balance; }
+.hero h1 em, .hero h1 span.accent { color: var(--lavender); font-style: normal; }
+.hero-desc { max-width: 680px; margin-top: 11px; color: var(--muted); font-size: clamp(.97rem, 1.45vw, 1.07rem); line-height: 1.58; }
+.hero-specs { display: flex; flex: none; gap: 22px; padding: 5px 0 3px 22px; border-left: 1px solid #534367; }
+.hero-specs > div { display: flex; flex-direction: column; gap: 3px; }
+.hero-specs dt, .hero-specs .spec-label { color: var(--muted); font: .76rem/1.4 var(--mono); white-space: nowrap; }
+.hero-specs dd, .hero-specs .spec-value { color: var(--text); font: 600 clamp(.92rem, 1.4vw, 1.15rem)/1.15 var(--mono); white-space: nowrap; }
+
+.tabs { display: flex; align-items: center; gap: 7px; padding: 5px; border: 1px solid var(--line); border-radius: 11px; background: #171520; }
+.tabs > button, .tabs [role='tab'] {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+  min-height: 43px;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: .91rem;
+  font-weight: 640;
+  text-align: center;
+  transition: background-color .15s, color .15s, border-color .15s;
+}
+.tabs > button:hover, .tabs [role='tab']:hover { background: #221d31; color: var(--text); }
+.tabs [aria-selected='true'], .tabs [aria-pressed='true'], .tabs .active { border-color: #53466c; background: #2c2340; color: #e2d5ff; }
+.tab-icon, .tabs svg { display: grid; width: 17px; height: 17px; flex: 0 0 17px; place-items: center; color: var(--lavender); line-height: 1; }
+
+.guided { margin-block: 17px 16px; }
+.guided .section-label { display: block; margin-bottom: 9px; }
+.preset-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+.preset {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 3px 10px;
+  align-content: center;
+  align-items: center;
+  min-height: 59px;
+  padding: 10px 13px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #1a1724;
+  text-align: left;
+  transition: background-color .15s, border-color .15s;
+}
+.preset:hover { border-color: var(--line-active); background: #272035; }
+.preset[aria-pressed='true'], .preset.active { border-color: #6d5999; background: #292039; }
+.preset-icon { padding: 5px 6px; border-radius: 6px; background: #312748; color: var(--lavender); font: 650 .72rem/1.2 var(--mono); white-space: nowrap; }
+.preset-title { display: block; color: var(--text); font-size: .91rem; font-weight: 680; line-height: 1.3; }
+.preset-desc { display: block; color: var(--muted); font-size: .77rem; line-height: 1.35; }
+.preset > span:last-child { min-width: 0; }
+.preset .preset-desc { margin-top: 2px; }
+
+.machine-panel { display: grid; gap: 12px; margin-block: 14px 18px; }
+.machine-topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 9px 14px; padding: 10px 12px; }
+.machine-switch { display: flex; flex-wrap: wrap; gap: 3px; padding: 3px; border: 1px solid #383044; border-radius: 8px; background: #15131e; }
+.machine-switch .button { min-height: 34px; border-color: transparent; background: transparent; color: var(--muted); font-size: .85rem; }
+.machine-switch .button:hover { color: var(--text); background: #262034; }
+.machine-switch .button[aria-pressed="true"] { border-color: #60517e; color: #eee5ff; background: #312642; }
+.machine-switch .machine-era { color: var(--soft); font: .73rem/1.3 var(--mono); white-space: nowrap; }
+.machine-switch [aria-pressed="true"] .machine-era { color: var(--lavender); }
+.machine-hint { flex: 1 1 255px; color: var(--muted); font-size: .86rem; line-height: 1.4; }
+.machine-stage { display: grid; grid-template-columns: minmax(0, 3fr) minmax(315px, 2fr); align-items: start; gap: 12px; }
+.machine-cutaway { overflow: hidden; background: #171420; }
+.machine-cutaway .panel-head { border-bottom: 1px solid #382f49; }
+.machine-cutaway-caption { color: var(--soft); font: .74rem/1.4 var(--mono); }
+#machine-svg { display: block; width: 100%; height: auto; aspect-ratio: 760 / 520; background: #12101a; }
+#machine-svg .machine-part, #machine-svg .machine-hotspot { transition: opacity 180ms ease; }
+#machine-svg[data-zoomed] .machine-part:not(.machine-active) { opacity: .38; }
+#machine-svg[data-zoomed] .machine-hotspot:not([aria-pressed="true"]) { opacity: .36; }
+#machine-svg .machine-hotspot { cursor: pointer; }
+#machine-svg .machine-hotspot:focus-visible { outline: 2px solid var(--lavender); outline-offset: 3px; }
+#machine-svg .machine-hotspot:focus-visible .hotspot-ring,
+#machine-svg .machine-hotspot[aria-pressed="true"] .hotspot-ring { opacity: 1; animation: none; stroke-width: 2; }
+.machine-ray { stroke-dasharray: 8 6; animation: machine-light-travel 2.1s linear infinite; }
+.hotspot-ring { animation: machine-hotspot-pulse 2.8s ease-in-out infinite; }
+.principle-ray { stroke-dasharray: 8 6; animation: machine-light-travel 2.65s linear infinite; }
+.principle-glow { animation: machine-hotspot-pulse 2.5s ease-in-out infinite; }
+@keyframes machine-light-travel { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -84; } }
+@keyframes machine-hotspot-pulse { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
+.machine-shortcuts { display: none; }
+.machine-inspector { display: grid; gap: 10px; padding: 14px; }
+.principle-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.principle-badge { color: var(--lavender); font: 650 .76rem/1.3 var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+.principle-scanner { padding: 3px 7px; border: 1px solid #4e4266; border-radius: 5px; background: #292138; color: var(--lavender); font: 650 .74rem/1.3 var(--mono); white-space: nowrap; }
+.principle-scanner[data-scanner="duv"] { border-color: #3a5b55; background: #1c302d; color: var(--mint); }
+.machine-inspector h2 { color: var(--text); font-size: clamp(1.1rem, 2vw, 1.55rem); line-height: 1.22; letter-spacing: -.02em; }
+#principle-diagram { overflow: hidden; border: 1px solid #393146; border-radius: 8px; background: #15121e; aspect-ratio: 360 / 170; }
+#principle-diagram svg { display: block; width: 100%; height: auto; }
+#principle-description { color: #d4cce3; font-size: .91rem; line-height: 1.52; }
+.machine-inspector .principle-formula { margin: 0; padding: 8px 9px; font-size: .83rem; white-space: normal; }
+.machine-specs { width: 100%; border-collapse: collapse; text-align: left; table-layout: fixed; font-size: .81rem; line-height: 1.35; }
+.machine-specs th, .machine-specs td { padding: 5px 6px; border-bottom: 1px solid #383146; overflow-wrap: anywhere; }
+.machine-specs thead th { color: var(--soft); font-size: .73rem; font-weight: 640; }
+.machine-specs th:first-child { width: 34%; }
+.machine-specs tbody th { color: var(--muted); font-weight: 560; }
+.machine-specs tbody td { color: var(--text); }
+.machine-specs[data-scanner="duv"] tr > :nth-child(2) { background: #1d302d80; color: var(--mint); }
+.machine-specs[data-scanner="euv"] tr > :nth-child(3) { background: #2f254380; color: var(--lavender); }
+.machine-inspector > .button { justify-self: start; }
+#workspace { scroll-margin-block-start: 14px; }
+#principle-diagram .micro-bg { fill: #11101a; stroke: #322a41; }
+#principle-diagram .micro-divider { fill: none; stroke: #40354e; stroke-width: 1; }
+#principle-diagram .micro-component { fill: #2a223a; stroke: #84729b; stroke-width: 1.25; }
+#principle-diagram .micro-outline { fill: none; stroke: #a08eb9; stroke-width: 1.2; }
+#principle-diagram .micro-wafer { fill: #514765; stroke: #a596bd; }
+#principle-diagram .micro-guide { fill: none; stroke: #776486; stroke-width: 1; stroke-dasharray: 3 4; }
+#principle-diagram .micro-leader { fill: none; stroke: #8f81a0; stroke-width: .9; }
+#principle-diagram .micro-ray { fill: none; stroke: #c9b7ff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+#principle-diagram .micro-mint-ray { stroke: #8ee8d0; }
+#principle-diagram .micro-amber-ray { stroke: #ffbb89; }
+#principle-diagram .micro-faint { opacity: .48; }
+#principle-diagram .micro-mint-fill { fill: #8ee8d0; }
+#principle-diagram .micro-lavender-fill { fill: #c9b7ff; }
+#principle-diagram .micro-amber-fill { fill: #ffbb89; }
+#principle-diagram .micro-name { fill: #f0e9fa; font: 600 13px system-ui,sans-serif; }
+#principle-diagram .micro-label { fill: #c9bdd9; font: 12px system-ui,sans-serif; }
+#principle-diagram .micro-num { fill: #a99abf; font: 11px ui-monospace,monospace; }
+#principle-diagram .micro-highlight { fill: #8ee8d0; }
+#principle-diagram .micro-amber-text { fill: #ffbb89; }
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(270px, 302px);
+  grid-template-rows: auto auto 1fr;
+  grid-template-areas: 'maps controls' 'metrics controls' 'chart controls';
+  align-items: start;
+  gap: 13px 15px;
+}
+.image-panel { grid-area: maps; }
+.controls { grid-area: controls; }
+.metrics { grid-area: metrics; }
+.chart-panel { grid-area: chart; }
+.panel, .controls, .docs-card {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 11px; padding: 14px 16px; }
+.panel-eyebrow { display: block; margin-bottom: 4px; }
+.panel-title { color: var(--text); font-size: 1.05rem; font-weight: 680; line-height: 1.3; }
+.diagnosis-bar {
+  display: flex;
+  gap: 9px 12px;
+  align-items: flex-start;
+  margin: 0 12px 12px;
+  padding: 10px 12px;
+  border: 1px solid #443954;
+  border-radius: 8px;
+  background: #201a2c;
+  color: #ddd4ea;
+}
+.diagnosis-pill {
+  flex: none;
+  margin-top: 1px;
+  padding: 3px 6px;
+  border: 1px solid #665583;
+  border-radius: 5px;
+  color: var(--lavender);
+  font: 650 .72rem/1.25 var(--mono);
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+.diagnosis-bar p { font-size: .87rem; line-height: 1.43; }
+.diagnosis-bar[data-tone="caution"] { border-color: #644c45; background: #261e26; }
+.diagnosis-bar[data-tone="caution"] .diagnosis-pill { border-color: #765a4b; color: var(--warning); }
+.diagnosis-bar[data-tone="progress"] { border-color: #3b5756; background: #192428; }
+.diagnosis-bar[data-tone="progress"] .diagnosis-pill { border-color: #4b7469; color: var(--mint); }
+@media (max-width: 650px) {
+  .diagnosis-bar { flex-direction: column; gap: 6px; margin-inline: 8px; }
+}
+.panel-meta { margin-top: 3px; color: var(--muted); font: .76rem/1.4 var(--mono); }
+.panel-meta:empty { display: none; }
+.panel-note { color: var(--muted); font-size: .83rem; line-height: 1.5; }
+
+.canvas-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; padding: 0 12px 12px; }
+.canvas-card { position: relative; min-width: 0; overflow: hidden; border: 1px solid #373247; border-radius: 9px; background: var(--surface-inset); container-type: inline-size; }
+.canvas-card.map-selected { border-color: #8a73c2; }
+.map-select { position: absolute; z-index: 1; inset: 0; width: 100%; padding: 0; border: 0; border-radius: inherit; background: transparent; }
+.map-select:hover { box-shadow: inset 0 0 0 1px var(--lavender); }
+.map-select:focus-visible { outline-offset: -3px; }
+.canvas-head, .canvas-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.canvas-head { min-height: 42px; padding: 8px 10px; border-bottom: 1px solid #373247; background: #201c2a; }
+.canvas-head > :first-child { font-size: .87rem; font-weight: 645; line-height: 1.3; }
+.canvas-head > :nth-child(2) { color: var(--muted); font: .69rem/1.25 var(--mono); text-align: right; }
+.canvas-wrap { position: relative; display: grid; min-width: 0; aspect-ratio: 1; place-items: center; overflow: hidden; background: #0e0d17; }
+.canvas-wrap canvas { width: 100%; height: 100%; object-fit: contain; }
+.canvas-foot { min-height: 33px; padding: 6px 9px; border-top: 1px solid #373247; color: var(--muted); font: .72rem/1.3 var(--mono); }
+.canvas-foot > :nth-child(2) { text-align: right; }
+#scale-bar, .heat-scale { display: inline-flex; flex: none; align-items: center; gap: 5px; white-space: nowrap; }
+#scale-bar i { display: inline-block; width: 18px; width: var(--scale-length, 12.5cqi); height: 5px; border: solid var(--muted); border-width: 0 1px 1px; }
+.heat-scale i { width: clamp(18px, 4vw, 54px); height: 6px; border-radius: 2px; background: linear-gradient(90deg, #090b17, #352253, #6744a2, #a478f2, #c29df8, #e6d0fc, #fff0d1); }
+
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr)); gap: 9px; }
+.metric { min-width: 0; padding: 11px 13px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+.metric-label, .metric dt { display: block; color: var(--muted); font-size: .81rem; font-weight: 620; line-height: 1.35; }
+.metric-value, .metric dd { display: block; margin-block: 4px 3px; color: var(--text); font: 590 clamp(1.17rem, 2vw, 1.58rem)/1.18 var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -.045em; }
+.metric-hint { display: block; color: var(--soft); font-size: .74rem; line-height: 1.4; }
+.metric-value.good, .metric.good .metric-value { color: var(--mint); }
+.metric-value.warn, .metric.warn .metric-value { color: var(--warning); }
+.metric-value.bad, .metric.bad .metric-value { color: var(--danger); }
+.chart-panel { overflow: hidden; }
+.chart-wrap { position: relative; min-width: 0; padding: 0 12px 12px; }
+.chart-wrap canvas { display: block; width: 100%; height: clamp(153px, 16vw, 231px); border: 1px solid #302b3d; border-radius: 7px; background: #15131d; }
+.chart-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: 5px; }
+.chart-actions .button { min-height: 33px; padding: 5px 8px; font-size: .8rem; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 0 16px 8px; color: var(--muted); font: .74rem/1.4 var(--mono); }
+.chart-legend:empty { display: none; }
+.chart-legend > span::before { display: inline-block; width: 10px; margin-right: 4px; border-top: 2px solid var(--series, var(--lavender)); vertical-align: middle; content: ''; }
+
+.controls { overflow: hidden; }
+.controls .panel-head { min-height: 59px; border-bottom: 1px solid #332e41; }
+.control-group { display: grid; gap: 13px; padding: 13px 15px; border: 0; }
+.control-group + .control-group { border-top: 1px solid #332e41; }
+.control-group h3, .control-group > legend { padding: 0; color: var(--soft); font: 600 .75rem/1.3 var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+.control { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 9px; min-width: 0; }
+.control label, .control > .control-label { color: var(--text); font-size: .9rem; font-weight: 580; }
+.control output { color: var(--lavender); font: .81rem/1.4 var(--mono); text-align: right; white-space: nowrap; }
+.control > input[type='range'], .control > select, .control > input[type='number'], .control > input[type='text'], .control > .control-hint, .control > .control-row, .control > .range-labels { grid-column: 1 / -1; }
+.control > .check-label { grid-column: 1 / -1; }
+.control-hint { color: var(--soft); font-size: .76rem; line-height: 1.4; }
+.control-row { display: flex; min-height: 20px; align-items: center; justify-content: space-between; gap: 10px; color: var(--text); font-size: .88rem; }
+.range-labels { display: flex; align-items: center; justify-content: space-between; gap: 3px; color: var(--soft); font: .7rem/1.3 var(--mono); }
+.range-labels > :nth-child(2) { text-align: center; }
+.range-labels > :last-child { text-align: right; }
+.pupil-preview { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 6px 8px; border: 1px solid #3a334a; border-radius: 7px; background: #16141f; }
+.pupil-preview canvas { width: 43px; height: 43px; flex: 0 0 43px; border-radius: 5px; }
+.pupil-preview strong, .pupil-preview span { display: block; line-height: 1.3; }
+.pupil-preview strong { color: var(--text); font-size: .81rem; }
+.pupil-preview span { margin-top: 2px; color: var(--soft); font: .72rem/1.35 var(--mono); }
+.pupil-preview .pupil-blocked { color: var(--warning); }
+.check-label { display: inline-flex; min-height: 31px; min-width: 0; align-items: center; gap: 6px; color: var(--muted); font-size: .83rem; line-height: 1.3; cursor: pointer; }
+.panel-head > .check-label { flex: 0 0 auto; }
+input[type='range'] { width: 100%; height: 23px; margin: 0; accent-color: var(--lavender-strong); }
+input[type='checkbox'], input[type='radio'] { width: 17px; height: 17px; flex: none; margin: 0; accent-color: var(--lavender-strong); }
+select, input[type='number'], input[type='text'] {
+  min-width: 0;
+  min-height: 37px;
+  padding: 6px 9px;
+  border: 1px solid #463d57;
+  border-radius: 6px;
+  background-color: #17141f;
+  color: var(--text);
+  font-size: .88rem;
+}
+select {
+  appearance: none;
+  padding-right: 28px;
+  background-image: linear-gradient(45deg, transparent 50%, #c9b7ff 50%), linear-gradient(135deg, #c9b7ff 50%, transparent 50%);
+  background-position: calc(100% - 14px) 50%, calc(100% - 9px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+select:hover, input[type='number']:hover, input[type='text']:hover { border-color: var(--line-active); }
+.control-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.controls > .control-actions { padding: 3px 15px 15px; }
+.button {
+  display: inline-flex;
+  min-height: 39px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border: 1px solid #524568;
+  border-radius: 7px;
+  background: #282137;
+  color: #ede5ff;
+  font-size: .87rem;
+  font-weight: 660;
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color .15s, border-color .15s;
+}
+.button:hover { border-color: #8971b6; background: #392c4e; }
+.button.primary { border-color: #c6b1fa; background: #c8b4fa; color: #211535; }
+.button.primary:hover { border-color: #e9dcff; background: #e0d0ff; color: #211535; }
+.button.secondary { background: #211c2d; }
+.button.secondary:hover { background: #342a43; }
+.button[aria-pressed='true'] { border-color: #745f9b; background: #332749; }
+.button.full, .button.wide, .control-actions .primary { width: 100%; }
+.controls .control-actions > .button:not(.primary) { flex: 1 1 auto; }
+.control-actions > .control-hint, .control-actions > .check-label { width: 100%; }
+.solver-progress, .button-row { display: flex; width: 100%; align-items: center; gap: 7px; }
+.solver-progress { color: var(--muted); font: .75rem/1.4 var(--mono); white-space: nowrap; }
+.solver-progress progress { appearance: none; min-width: 0; height: 7px; flex: 1 1 auto; overflow: hidden; border: 0; border-radius: 20px; background: #322841; color: var(--lavender); }
+.solver-progress progress::-webkit-progress-bar { background: #322841; }
+.solver-progress progress::-webkit-progress-value { border-radius: 20px; background: var(--lavender); }
+.solver-progress progress::-moz-progress-bar { border-radius: 20px; background: var(--lavender); }
+.button-row > .button { min-width: 0; flex: 1 1 0; }
+.status { color: var(--muted); font: .76rem/1.4 var(--mono); }
+.controls .status { padding: 0 15px 12px; }
+.status.good { color: var(--mint); }
+.status.warn { color: var(--warning); }
+.warning, .is-warning { color: var(--warning); }
+
+.methods { display: grid; gap: 14px; }
+.methods-intro { padding: clamp(15px, 2.4vw, 25px); }
+.methods-intro h2 { font-size: clamp(1.19rem, 2.2vw, 1.56rem); letter-spacing: -.025em; }
+.methods-intro p { max-width: 75ch; margin-block: 5px 13px; color: var(--muted); }
+.check-results { display: grid; gap: 4px; margin-top: 9px; padding: 10px 12px; overflow-wrap: anywhere; white-space: pre-line; border: 1px solid #3f3652; border-radius: 7px; background: #17131f; color: var(--muted); font: .84rem/1.55 var(--mono); }
+.check-results .good { color: var(--mint); }
+.check-results .warn { color: var(--warning); }
+.check-results .bad { color: var(--danger); }
+.docs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.course-bridge { grid-column: 1 / -1; }
+.docs-card { padding: clamp(15px, 2.4vw, 25px); }
+.docs-card h2, .docs-card h3 { color: var(--text); font-size: 1.13rem; font-weight: 690; line-height: 1.4; }
+.docs-card p, .docs-card li, .docs-card dd { color: var(--muted); font-size: .96rem; line-height: 1.62; }
+.docs-card p { margin-top: 8px; }
+.docs-card ul, .docs-card ol { margin: 8px 0 0; padding-left: 1.3em; }
+.docs-card li + li { margin-top: 7px; }
+.method-list { display: grid; gap: 8px; margin-top: 8px; }
+.method-list > div { display: grid; grid-template-columns: minmax(5rem, 1fr) minmax(0, 4.5fr); align-items: baseline; gap: 8px; }
+.method-list dt { color: var(--lavender); font: 650 .82rem/1.3 var(--mono); }
+.source-list { overflow-wrap: anywhere; }
+.formula { display: block; max-width: 100%; margin-block: 10px; padding: 10px 11px; overflow: auto; border: 1px solid #413654; border-radius: 7px; background: #181421; color: #ded1ff; font: .86rem/1.65 var(--mono); }
+.site-footer { display: flex; min-height: 63px; align-items: center; justify-content: space-between; gap: 10px; margin-top: 25px; padding-block: 13px; border-top: 1px solid #302a3e; color: var(--soft); font-size: .78rem; }
+
+@media (max-width: 1080px) {
+  .hero-specs { gap: 12px; padding-left: 13px; }
+  .workspace { grid-template-columns: minmax(0, 1fr) minmax(240px, 265px); }
+  .canvas-head, .canvas-foot { padding-inline: 6px; }
+}
+@media (max-width: 850px) {
+  .hero { min-height: auto; align-items: start; flex-direction: column; gap: 15px; padding-top: 25px; }
+  .hero-specs { gap: 19px; }
+  .tabs > button, .tabs [role='tab'] { gap: 5px; padding-inline: 6px; font-size: .84rem; }
+  .preset-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: 'maps' 'controls' 'metrics' 'chart'; }
+  .controls .control-group { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 19px; }
+  .controls .control-group h3, .controls .control-group .control-actions, .controls .control-group .status, .control-group > .control-hint { grid-column: 1 / -1; }
+  .machine-stage { grid-template-columns: minmax(0, 1fr); }
+  .machine-hint { order: 1; flex: 1 1 100%; }
+  .machine-inspector { gap: 9px; }
+  #principle-diagram { max-width: 560px; }
+}
+@media (max-width: 510px) {
+  .header-inner { min-height: 57px; }
+  .header-meta { gap: 5px; font-size: .69rem; }
+  .header-meta > :not(:last-child) { display: none; }
+  .hero h1 { font-size: clamp(2rem, 10vw, 2.65rem); }
+  .hero::after { inset-inline-start: 28%; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 4px; }
+  .tabs > button, .tabs [role='tab'] { justify-content: start; padding-inline: 7px; }
+  .guided { margin-top: 16px; }
+  .preset-grid { gap: 6px; }
+  .preset { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 3px 6px; min-height: 57px; padding: 7px; }
+  .preset-icon { justify-self: start; padding: 4px 5px; font-size: .66rem; }
+  .preset-title { font-size: .81rem; }
+  .preset-desc { font-size: .71rem; }
+  .panel-head { padding: 11px 10px; }
+  .panel-head > .check-label { max-width: 96px; }
+  .canvas-grid { gap: 6px; padding: 0 7px 8px; }
+  .canvas-head { min-height: 40px; flex-wrap: wrap; justify-content: start; gap: 2px; }
+  .canvas-head > :first-child { flex-basis: 100%; font-size: .75rem; }
+  .canvas-head > :nth-child(2) { font-size: .59rem; text-align: left; }
+  .canvas-foot { flex-wrap: wrap; justify-content: start; gap: 2px 6px; font-size: .62rem; }
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .controls .control-group { grid-template-columns: minmax(0, 1fr); }
+  .docs-grid { grid-template-columns: minmax(0, 1fr); }
+  .site-footer { flex-wrap: wrap; gap: 3px 12px; }
+}
+@media (max-width: 550px) {
+  #tab-machine { grid-column: 1 / -1; }
+  .machine-topbar { padding: 8px; }
+  .machine-switch { flex: 1 1 100%; flex-wrap: nowrap; }
+  .machine-switch .button { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 3px; padding-inline: 5px; }
+  .machine-shortcuts { display: flex; flex-wrap: wrap; gap: 4px; padding: 7px; border-top: 1px solid #382f49; }
+  .machine-shortcuts .button { min-height: 34px; flex: 1 1 auto; padding: 4px 6px; font-size: .78rem; }
+  .machine-cutaway-caption { text-align: right; }
+  .machine-inspector { padding: 11px; }
+}
+@media (max-width: 340px) {
+  .canvas-grid { grid-template-columns: minmax(0, 1fr); }
+  .canvas-head { justify-content: space-between; }
+  .canvas-head > :first-child { flex-basis: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
+  .machine-ray, .hotspot-ring, .principle-ray, .principle-glow { animation: none !important; }
+}
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#laboratory">Skip to simulator</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a href="#" class="brand" aria-label="EUV–ILT Lab home">
+        <span class="brand-mark" aria-hidden="true">◎</span>
+        <span><strong class="brand-name">EUV–ILT Lab</strong><span class="brand-sub">COMPUTATIONAL LITHOGRAPHY</span></span>
+      </a>
+      <div class="header-meta"><span>MECH6045</span><span class="status"><i></i> Offline ready</span></div>
+    </div>
+  </header>
+
+  <main id="laboratory" class="shell">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span aria-hidden="true">✦</span> MECH6045 · INTERACTIVE SIMULATOR</p>
+        <h1 id="page-title">High-NA EUV <em>Lab</em></h1>
+        <p class="hero-desc">Follow the scanner’s optical path from source to wafer, then test image formation, photon statistics and inverse lithography.</p>
+      </div>
+      <dl class="hero-specs" aria-label="Simulation grid details">
+        <div><dt>Wafer grid</dt><dd>128 × 128</dd></div>
+        <div><dt>Pixel pitch</dt><dd id="grid-pitch">1.25 nm</dd></div>
+      </dl>
+    </section>
+
+    <nav class="tabs" role="tablist" aria-label="Laboratory modes">
+      <button id="tab-machine" type="button" role="tab" aria-selected="true" aria-controls="machine-panel" data-mode="machine"><span class="tab-icon" aria-hidden="true">⌬</span> Machine explorer</button>
+      <button id="tab-optics" type="button" role="tab" aria-selected="false" aria-controls="workspace" tabindex="-1" data-mode="optics"><span class="tab-icon" aria-hidden="true">◎</span> Optics explorer</button>
+      <button id="tab-resist" type="button" role="tab" aria-selected="false" aria-controls="workspace" tabindex="-1" data-mode="resist"><span class="tab-icon" aria-hidden="true">⁙</span> Stochastic resist</button>
+      <button id="tab-ilt" type="button" role="tab" aria-selected="false" aria-controls="workspace" tabindex="-1" data-mode="ilt"><span class="tab-icon" aria-hidden="true">∿</span> Live ILT</button>
+      <button id="tab-methods" type="button" role="tab" aria-selected="false" aria-controls="methods" tabindex="-1" data-mode="methods"><span class="tab-icon" aria-hidden="true">≋</span> Physics &amp; sources</button>
+    </nav>
+
+    <section class="machine-panel" id="machine-panel" role="tabpanel" aria-labelledby="tab-machine">
+      <div class="panel machine-topbar">
+        <div class="machine-switch" role="group" aria-label="Scanner type">
+          <button type="button" class="button secondary" id="machine-duv" aria-pressed="false">Traditional 193i DUV <span class="machine-era">Lecture 7</span></button>
+          <button type="button" class="button secondary" id="machine-euv" aria-pressed="true">0.55 NA High-NA EUV <span class="machine-era">2026</span></button>
+        </div>
+        <p class="machine-hint">Click any glowing subsystem on the machine to zoom in and inspect its operating principle.</p>
+        <button type="button" class="button secondary" id="machine-reset" disabled>Reset full view</button>
+      </div>
+      <div class="machine-stage">
+        <section class="panel machine-cutaway" aria-labelledby="machine-cutaway-title">
+          <div class="panel-head">
+            <h2 class="panel-title" id="machine-cutaway-title">High-NA EUV cutaway</h2>
+            <span class="machine-cutaway-caption" id="machine-view-label">Full optical path</span>
+          </div>
+          <svg id="machine-svg" viewBox="0 0 760 520" role="group" aria-label="Interactive scanner cutaway">
+            <style>
+              #machine-svg [hidden] { display: none; }
+              #machine-svg .housing { fill: url(#scanner-steel); stroke: #504562; stroke-width: 1.25; }
+              #machine-svg .bay { fill: #15131f; stroke: #3e354f; stroke-width: 1; }
+              #machine-svg .hardware-edge { fill: #322a45; stroke: #73618f; stroke-width: 1; }
+              #machine-svg .engrave { fill: #9d92b2; font: 600 10px/1 Consolas, monospace; letter-spacing: 1px; }
+              #machine-svg .part-label { fill: #c4b8d8; font: 550 12px/1.2 "Segoe UI", sans-serif; }
+              #machine-svg .part-detail { fill: #a89abb; font: 10px/1 Consolas, monospace; }
+              #machine-svg .duv-color { color: #8ee8d0; }
+              #machine-svg .euv-color { color: #c9b7ff; }
+              #machine-svg .beam-base { fill: none; stroke: currentColor; stroke-width: 1.15; opacity: .34; stroke-linejoin: round; }
+              #machine-svg .machine-ray { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+              #machine-svg .leader { fill: none; stroke: #685a80; stroke-width: 1; }
+              #machine-svg .callout-joint { fill: #ae9ad3; }
+              #machine-svg .callout-text { fill: #eee7fa; font: 650 15px/1.2 "Segoe UI", sans-serif; }
+              #machine-svg .callout-meta { fill: #a599b8; font: 600 10px/1.15 Consolas, monospace; letter-spacing: .27px; }
+              #machine-svg .callout-box { fill: #191523; stroke: #3b304e; stroke-width: 1; }
+              #machine-svg .hotspot-ring { fill: #281e3b; stroke: #ac90e3; stroke-width: 1; }
+              #machine-svg .hotspot-number { fill: #e0d0ff; font: 700 13px/1 Consolas, monospace; text-anchor: middle; dominant-baseline: central; }
+              #machine-svg .machine-hotspot { cursor: pointer; outline: none; }
+              #machine-svg .machine-hotspot:is(:hover, :focus-visible, [aria-pressed="true"]) .callout-box { fill: #292039; stroke: #997bc8; }
+              #machine-svg .machine-hotspot:is(:hover, :focus-visible, [aria-pressed="true"]) .hotspot-ring { fill: #412f5d; stroke: #e1d0ff; stroke-width: 1.8; }
+              #machine-svg .machine-hotspot:is(:hover, :focus-visible, [aria-pressed="true"]) .leader { stroke: #b8a0e8; }
+              #machine-svg .machine-hotspot:focus-visible .callout-box { stroke-width: 2; }
+            </style>
+            <defs>
+              <pattern id="scanner-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+                <path d="M24 0H0V24" fill="none" stroke="#2a2237" stroke-width=".65"/>
+              </pattern>
+              <pattern id="scanner-vents" width="5" height="5" patternUnits="userSpaceOnUse">
+                <path d="M0 4H5" stroke="#584a6c" stroke-width="1"/>
+              </pattern>
+              <pattern id="scanner-field-grid" width="8" height="5" patternUnits="userSpaceOnUse">
+                <path d="M8 0H0V5" fill="none" stroke="#4b696c" stroke-width=".7"/>
+              </pattern>
+              <linearGradient id="scanner-steel" x2="1" y2="1">
+                <stop offset="0" stop-color="#30283e"/>
+                <stop offset=".55" stop-color="#231e30"/>
+                <stop offset="1" stop-color="#191723"/>
+              </linearGradient>
+              <linearGradient id="scanner-glass" x2="0" y2="1">
+                <stop offset="0" stop-color="#6addcf" stop-opacity=".45"/>
+                <stop offset=".52" stop-color="#2e777c" stop-opacity=".22"/>
+                <stop offset="1" stop-color="#b7efe1" stop-opacity=".55"/>
+              </linearGradient>
+              <linearGradient id="scanner-mirror" x2="0" y2="1">
+                <stop offset="0" stop-color="#b8a2e7"/>
+                <stop offset=".19" stop-color="#655080"/>
+                <stop offset=".52" stop-color="#3e3253"/>
+                <stop offset="1" stop-color="#272033"/>
+              </linearGradient>
+              <linearGradient id="scanner-wafer" x2="1" y2="0">
+                <stop offset="0" stop-color="#504267"/>
+                <stop offset=".47" stop-color="#9988bc"/>
+                <stop offset="1" stop-color="#3b344e"/>
+              </linearGradient>
+              <radialGradient id="scanner-plasma">
+                <stop offset="0" stop-color="#fff7e9"/>
+                <stop offset=".18" stop-color="#ffd0a7" stop-opacity=".93"/>
+                <stop offset=".4" stop-color="#d789e4" stop-opacity=".67"/>
+                <stop offset="1" stop-color="#7843ba" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="scanner-euv-cone" x2="0" y2="1">
+                <stop offset="0" stop-color="#c9b7ff" stop-opacity=".05"/>
+                <stop offset="1" stop-color="#c9b7ff" stop-opacity=".37"/>
+              </linearGradient>
+              <linearGradient id="scanner-duv-cone" x2="0" y2="1">
+                <stop offset="0" stop-color="#8ee8d0" stop-opacity=".05"/>
+                <stop offset="1" stop-color="#8ee8d0" stop-opacity=".4"/>
+              </linearGradient>
+              <g id="scanner-fastener">
+                <circle r="3.4" fill="#17141f" stroke="#60516f" stroke-width=".7"/>
+                <path d="M-1.4 0h2.8" stroke="#887a9f" stroke-width=".65"/>
+              </g>
+              <g id="scanner-mirror-segment">
+                <path d="M-22 2Q0 -8 22 2L19 10Q0 2 -19 10Z" fill="url(#scanner-mirror)" stroke="#8a73b0" stroke-width=".8"/>
+                <path d="M-21 2Q0 -7 21 2M-20 4Q0 -5 20 4" fill="none" stroke="#c9b7ff" stroke-width=".7"/>
+              </g>
+              <g id="scanner-guide">
+                <path d="M0 0V420M0 0h10m-10 28h4m-4 28h4m-4 28h4m-4 28h4m-4 28h10m-10 28h4m-4 28h4m-4 28h4m-4 28h4m-4 28h10m-10 28h4m-4 28h4m-4 28h4m-4 28h4m-4 28h10" fill="none" stroke="#625470" stroke-width="1"/>
+              </g>
+              <g id="scanner-frame">
+                <path d="M105 476V50l16-17h336l21 19v424l-17 17H124Z" class="housing"/>
+                <path d="M119 76V58l11-11h318l14 12v417H122V97" fill="none" stroke="#625370" stroke-width="1"/>
+                <path d="M109 387v76l17 17h329l17-17M106 153h14m-14 61h14m-14 146h14m-14 74h14M460 153h16m-16 61h16m-16 146h16m-16 74h16" fill="none" stroke="#6c5b80" stroke-width=".85"/>
+                <path d="M118 491h345l18 8v7H100v-7Z" class="hardware-edge"/>
+                <rect x="127" y="55" width="37" height="84" rx="3" class="bay"/>
+                <rect x="134" y="73" width="23" height="51" rx="2" fill="url(#scanner-vents)"/>
+                <rect x="127" y="156" width="34" height="186" rx="3" class="bay"/>
+                <path d="M138 170v152m6-152v152m7-152v152" fill="none" stroke="#4f4362" stroke-width="1.3"/>
+                <path d="M129 183h30m-30 45h30m-30 45h30m-30 45h30" fill="none" stroke="#7b678e" stroke-width=".5"/>
+                <rect x="127" y="367" width="35" height="94" rx="3" class="bay"/>
+                <rect x="135" y="380" width="19" height="59" rx="2" fill="url(#scanner-vents)"/>
+                <rect x="171" y="55" width="283" height="405" rx="8" class="bay"/>
+                <path d="M172 149h281M172 204h281M172 352h281M172 423h281" stroke="#4a3e5d" stroke-width="1"/>
+                <path d="M168 56v403m289-403v403" stroke="#5d4e72" stroke-width="1.4"/>
+                <path d="M116 65L106 53m354-6 15 12m-19 421 18-12" fill="none" stroke="#78658e" stroke-width=".9"/>
+                <use href="#scanner-fastener" x="115" y="59"/><use href="#scanner-fastener" x="115" y="472"/>
+                <use href="#scanner-fastener" x="466" y="59"/><use href="#scanner-fastener" x="466" y="472"/>
+                <use href="#scanner-fastener" x="135" y="64"/><use href="#scanner-fastener" x="448" y="452"/>
+              </g>
+            </defs>
+
+            <rect width="760" height="520" fill="#111019"/>
+            <rect x="11" y="11" width="738" height="498" rx="10" fill="url(#scanner-grid)" stroke="#372c46"/>
+            <path d="M23 48V25h22m692 23V25h-22M23 472v23h22m692-23v23h-22" fill="none" stroke="#76638f" stroke-width="1"/>
+            <use href="#scanner-guide" x="78" y="53"/>
+            <path d="M489 54v409m-4-409h8m-8 409h8" stroke="#3e334e" stroke-width=".8"/>
+
+            <g class="euv-color" data-machine-scene="euv">
+              <use href="#scanner-frame"/>
+              <rect x="175" y="59" width="275" height="395" rx="7" fill="none" stroke="#79628d" stroke-width=".9" stroke-dasharray="4 3"/>
+              <text x="184" y="73" class="engrave">VACUUM CHAMBER</text>
+              <circle cx="438" cy="69" r="2.6" fill="#8ee8d0"/>
+              <g class="machine-part" data-part="source">
+                <rect x="183" y="83" width="68" height="28" rx="4" class="hardware-edge"/>
+                <rect x="188" y="89" width="16" height="16" rx="2" fill="url(#scanner-vents)"/>
+                <path d="M249 94h43v6h-43" fill="#433451" stroke="#776284" stroke-width=".7"/>
+                <path d="M249 97h44" stroke="#ffbb89" stroke-width="1.6" stroke-dasharray="4 2"/>
+                <text x="190" y="125" class="part-detail">CO₂ DRIVER</text>
+                <path d="M288 75h13l-3 5h-7z" class="hardware-edge"/>
+                <path d="M294.5 80v15" stroke="#a996bd" stroke-width=".65" stroke-dasharray="2 2"/>
+                <circle cx="294.5" cy="85" r="2" fill="#c6c6cf"/><circle cx="294.5" cy="91" r="1.4" fill="#c6c6cf"/>
+                <circle cx="294.5" cy="97" r="21" fill="url(#scanner-plasma)"/>
+                <circle cx="294.5" cy="97" r="2.4" fill="#ffdfb4"/>
+                <path d="M338 80Q356 96 340 111L345 115Q367 96 344 76Z" fill="url(#scanner-mirror)" stroke="#b6a0de" stroke-width="1"/>
+                <path d="M296 96l46-9m-47 11 49 7" fill="none" stroke="#c9b7ff" stroke-width=".75" opacity=".46"/>
+                <path d="M346 96l38 28m-12-8 8 11m3-6 8 11" fill="none" stroke="#baa6dc" stroke-width="1"/>
+                <rect x="358" y="76" width="53" height="36" rx="3" fill="none" stroke="#4b3f5e" stroke-width=".9"/>
+                <text x="365" y="90" class="part-detail">BRAGG</text><text x="365" y="102" class="part-detail">COLLECTOR</text>
+                <text x="273" y="131" class="part-label">Sn plasma</text>
+              </g>
+
+              <g class="machine-part" data-part="mask">
+                <path d="M382 129L337 148" stroke="#5b4c72" stroke-width="8" stroke-linecap="round"/>
+                <use href="#scanner-mirror-segment" transform="translate(382 128) rotate(21) scale(.57)"/>
+                <use href="#scanner-mirror-segment" transform="translate(336 150) rotate(11) scale(.55)"/>
+                <path d="M200 160h101l15 11-9 12H198z" class="hardware-edge"/>
+                <rect x="208" y="164" width="93" height="6" rx="1" fill="#4c3b63"/>
+                <path d="M215 171h92m-92 2h92m-92 2h92" stroke="#b49bdc" stroke-width=".75"/>
+                <path d="M225 170h7m8 0h12m9 0h12m8 0h7" stroke="#d08f9f" stroke-width="2"/>
+                <path d="M204 187h110m-99 0v5m88-5v5" fill="none" stroke="#6d5a87" stroke-width="1"/>
+                <path d="M320 166a18 18 0 0 1 13 6m-13-6v14" fill="none" stroke="#ffbb89" stroke-width=".75"/>
+                <text x="332" y="168" class="part-detail">≈6° schematic</text>
+                <text x="201" y="196" class="part-label">Mo/Si reflective reticle</text>
+              </g>
+
+              <g class="machine-part" data-part="optics">
+                <path d="M189 217l24-11h181l38 25v87l-23 27H209l-20-17z" fill="#1c1727" stroke="#54436d" stroke-width="1.1"/>
+                <path d="M198 220v103l16 16h187l18-22v-82l-25-20H215z" fill="none" stroke="#745c91" stroke-dasharray="4 3" stroke-width=".7"/>
+                <path d="M202 239h31m-30 63h24m111-79h38m-32 78h33m-152 21h153" fill="none" stroke="#4a3c5d" stroke-width="2"/>
+                <use href="#scanner-mirror-segment" transform="translate(328 212) rotate(-18)"/>
+                <use href="#scanner-mirror-segment" transform="translate(242 242) rotate(22)"/>
+                <use href="#scanner-mirror-segment" transform="translate(326 267) rotate(160)"/>
+                <use href="#scanner-mirror-segment" transform="translate(239 291) rotate(17)"/>
+                <use href="#scanner-mirror-segment" transform="translate(325 313) rotate(153)"/>
+                <use href="#scanner-mirror-segment" transform="translate(271 337) rotate(-10) scale(1.14)"/>
+                <circle cx="389" cy="269" r="23" fill="#292139" stroke="#8e74b3" stroke-width="1"/>
+                <path d="M371 269h36m-18-18v36" stroke="#5c4c73" stroke-width=".65"/>
+                <circle cx="389" cy="269" r="18" fill="#bfb0ed" fill-opacity=".18" stroke="#bfb0ed"/>
+                <circle cx="389" cy="269" r="3.8" fill="#16131f" stroke="#d8c5ff" stroke-width=".9"/>
+                <path d="M389 269l18 17h20" fill="none" stroke="#ad93ce" stroke-width=".7"/>
+                <text x="370" y="303" class="part-detail">21% INNER RADIUS</text>
+                <text x="365" y="322" class="part-label">4× / 8×</text>
+                <path d="M374 326h52m-52 0 4-2m-4 2 4 2m48-2-4-2m4 2-4 2" fill="none" stroke="#9b82bb" stroke-width=".7"/>
+              </g>
+
+              <g class="machine-part" data-part="stage">
+                <path d="M256 357h42l-21 32z" fill="url(#scanner-euv-cone)" stroke="#9b80c7" stroke-width=".8"/>
+                <path d="M265 357l12 32 12-32" fill="none" stroke="#c9b7ff" opacity=".42" stroke-width=".65"/>
+                <text x="198" y="371" class="part-detail">0.55 NA</text>
+                <ellipse cx="277" cy="390" rx="69" ry="7.5" fill="url(#scanner-wafer)" stroke="#b9a5d7" stroke-width="1"/>
+                <path d="M210 391v5c19 8 112 8 135 0v-5" fill="#30253e" stroke="#7a6890" stroke-width=".75"/>
+                <path d="M199 402h156l5 7-5 4H199l-5-4Z" class="hardware-edge"/>
+                <rect x="187" y="416" width="182" height="4" rx="1" fill="#544368"/>
+                <path d="M203 414v-6m22 6v-6m21 6v-6m21 6v-6m21 6v-6m21 6v-6m21 6v-6m21 6v-6" stroke="#8ee8d0" opacity=".56" stroke-width=".7"/>
+                <rect x="378" y="363" width="41" height="46" rx="2" fill="url(#scanner-field-grid)" stroke="#635777" stroke-width="1"/>
+                <rect x="382" y="369" width="33" height="20" rx="1" fill="#a48bd2" fill-opacity=".3" stroke="#ccb6f5" stroke-width=".85"/>
+                <path d="M381 394h36" stroke="#9b81c4" stroke-width=".6" stroke-dasharray="2 2"/>
+                <text x="377" y="420" class="part-detail">HALF FIELD</text>
+              </g>
+
+              <g class="machine-part" data-part="resist">
+                <path d="M277 396v29l-11 13" fill="none" stroke="#9b82be" stroke-width=".8" stroke-dasharray="2 2"/>
+                <rect x="253" y="432" width="163" height="24" rx="3" fill="#211a2e" stroke="#655079" stroke-width=".8"/>
+                <path d="M263 448h143v4H263z" fill="#575067"/>
+                <path d="M263 445h143v3H263z" fill="#82c3ab"/>
+                <path d="M276 435l3 10m40-9-1 9m36-10-4 10m39-8 2 8" stroke="#ffbb89" stroke-width=".8" opacity=".85"/>
+                <circle cx="279" cy="444" r="2.3" fill="#ffd0a6"/><circle cx="318" cy="444" r="2.3" fill="#ffd0a6"/><circle cx="350" cy="444" r="2.3" fill="#ffd0a6"/><circle cx="391" cy="444" r="2.3" fill="#ffd0a6"/>
+                <text x="181" y="449" class="part-detail">RESIST FILM</text>
+              </g>
+
+              <path class="beam-base" d="M294 97L347 97 381 128 335 149 274 173 328 210 242 239 325 267 240 289 324 312 271 336 277 389"/>
+              <path class="machine-ray" d="M294 97L347 97 381 128 335 149 274 173 328 210 242 239 325 267 240 289 324 312 271 336 277 389"/>
+
+              <g class="machine-hotspot" data-subsystem="source" data-zoom="159 1 559 382.47" role="button" tabindex="0" aria-label="1. Light source" aria-pressed="false">
+                <rect x="174" y="75" width="273" height="72" fill="transparent"/>
+                <path class="leader" d="M421 98h45l25-9h15"/><circle cx="421" cy="98" r="2.25" class="callout-joint"/>
+                <rect x="501" y="68" width="198" height="47" rx="6" class="callout-box"/>
+                <circle cx="520" cy="91" r="11" class="hotspot-ring"/><text x="520" y="91" class="hotspot-number">1</text>
+                <text x="539" y="88" class="callout-text">Light source</text><text x="539" y="103" class="callout-meta">13.5 nm · TIN PLASMA</text>
+              </g>
+              <g class="machine-hotspot" data-subsystem="mask" data-zoom="175 14 535 366.05" role="button" tabindex="0" aria-label="2. Illumination and mask" aria-pressed="false">
+                <rect x="174" y="150" width="273" height="52" fill="transparent"/>
+                <path class="leader" d="M415 172h55l24-2h12"/><circle cx="415" cy="172" r="2.25" class="callout-joint"/>
+                <rect x="501" y="147" width="198" height="47" rx="6" class="callout-box"/>
+                <circle cx="520" cy="170" r="11" class="hotspot-ring"/><text x="520" y="170" class="hotspot-number">2</text>
+                <text x="539" y="167" class="callout-text">Illumination &amp; mask</text><text x="539" y="182" class="callout-meta">REFLECTIVE RETICLE</text>
+              </g>
+              <g class="machine-hotspot" data-subsystem="optics" data-zoom="178 91 532 364" role="button" tabindex="0" aria-label="3. Projection optics" aria-pressed="false">
+                <rect x="174" y="205" width="273" height="146" fill="transparent"/>
+                <path class="leader" d="M438 269h68"/><circle cx="438" cy="269" r="2.25" class="callout-joint"/>
+                <rect x="501" y="246" width="198" height="47" rx="6" class="callout-box"/>
+                <circle cx="520" cy="269" r="11" class="hotspot-ring"/><text x="520" y="269" class="hotspot-number">3</text>
+                <text x="539" y="266" class="callout-text">Projection optics</text><text x="539" y="281" class="callout-meta">0.55 NA · BRAGG MIRRORS</text>
+              </g>
+              <g class="machine-hotspot" data-subsystem="stage" data-zoom="177 152 536 366.74" role="button" tabindex="0" aria-label="4. Wafer plane and focus" aria-pressed="false">
+                <rect x="174" y="353" width="273" height="69" fill="transparent"/>
+                <path class="leader" d="M431 390h75"/><circle cx="431" cy="390" r="2.25" class="callout-joint"/>
+                <rect x="501" y="367" width="198" height="47" rx="6" class="callout-box"/>
+                <circle cx="520" cy="390" r="11" class="hotspot-ring"/><text x="520" y="390" class="hotspot-number">4</text>
+                <text x="539" y="387" class="callout-text">Wafer plane &amp; focus</text><text x="539" y="402" class="callout-meta">MAGLEV · 26 × 16.5 mm²</text>
+              </g>
+              <g class="machine-hotspot" data-subsystem="resist" data-zoom="194 166 516 353.05" role="button" tabindex="0" aria-label="5. Resist exposure" aria-pressed="false">
+                <rect x="174" y="425" width="273" height="36" fill="transparent"/>
+                <path class="leader" d="M428 444h48l19 7h11"/><circle cx="428" cy="444" r="2.25" class="callout-joint"/>
+                <rect x="501" y="428" width="198" height="47" rx="6" class="callout-box"/>
+                <circle cx="520" cy="451" r="11" class="hotspot-ring"/><text x="520" y="451" class="hotspot-number">5</text>
+                <text x="539" y="448" class="callout-text">Resist exposure</text><text x="539" y="463" class="callout-meta">15–20 nm · 91.8 eV</text>
+              </g>
+            </g>
+
+            <g class="duv-color" data-machine-scene="duv" hidden>
+              <use href="#scanner-frame"/>
+              <text x="184" y="73" class="engrave">IMMERSION SCANNER</text>
+              <circle cx="438" cy="69" r="2.6" fill="#8ee8d0"/>
+
+              <g class="machine-part" data-part="source">
+                <rect x="183" y="83" width="151" height="37" rx="5" class="hardware-edge"/>
+                <rect x="192" y="88" width="130" height="27" rx="12" fill="#183138" stroke="#588e87" stroke-width=".9"/>
+                <path d="M199 91v20m113-20v20" stroke="#b9e9df" stroke-width="2"/>
+                <path d="M224 94c8 6 8 6 15 0s8-6 15 0 8 6 15 0 8-6 15 0" fill="none" stroke="#6bcfba" stroke-width="1"/>
+                <path d="M220 107h69" stroke="#9deed7" stroke-width="1.05" stroke-dasharray="3 2"/>
+                <text x="192" y="134" class="part-label">ArF excimer cavity</text>
+                <rect x="341" y="89" width="19" height="25" rx="2" class="hardware-edge"/>
+                <path d="M361 96h23v10h-23" fill="#234247" stroke="#75a49f" stroke-width=".85"/>
+                <path d="M383 94l13 13" stroke="#b5e4db" stroke-width="2"/>
+                <text x="402" y="106" class="part-detail">193 nm</text>
+              </g>
+
+              <g class="machine-part" data-part="mask">
+                <path d="M386 104v23h-85v14" fill="none" stroke="#456d71" stroke-width="7" stroke-linejoin="round"/>
+                <path d="M386 123l6 6m-91-6 6 6" stroke="#afe3d9" stroke-width="1.8"/>
+                <path d="M280 138q20-6 40 0l-2 5h-36z" fill="url(#scanner-glass)" stroke="#78afa8" stroke-width=".9"/>
+                <path d="M214 157h174l8 8-8 9H212l-6-9z" class="hardware-edge"/>
+                <rect x="246" y="159" width="107" height="12" rx="1" fill="url(#scanner-glass)" stroke="#96d4c7" stroke-width=".9"/>
+                <path d="M251 159h12m9 0h10m11 0h12m11 0h10m8 0h14" stroke="#b4b4c1" stroke-width="2.3"/>
+                <path d="M279 146h40m-39 3h38" stroke="#8ee8d0" stroke-opacity=".28" stroke-width=".7"/>
+                <path d="M281 140l0 45m20-45v45m19-45v45" stroke="#8ee8d0" stroke-opacity=".34" stroke-width=".7"/>
+                <text x="220" y="190" class="part-label">Quartz / Cr transmissive reticle</text>
+              </g>
+
+              <g class="machine-part" data-part="optics">
+                <path d="M243 211h114l11 17v100l-15 17H248l-15-17V228z" fill="#1b232d" stroke="#647c86" stroke-width="1.1"/>
+                <path d="M239 217v110l15 16h93l15-16V217m-112 1h100" fill="none" stroke="#79a5a3" stroke-width=".75"/>
+                <path d="M232 236h20m96 0h21m-136 27h19m96 0h21m-136 28h19m96 0h21m-136 31h22m92 0h21" stroke="#5c6e7a" stroke-width="4"/>
+                <path d="M249 229Q300 198 351 229Q300 248 249 229Z" fill="url(#scanner-glass)" stroke="#a0dfd1" stroke-width=".9"/>
+                <path d="M249 252Q300 262 351 252Q301 276 249 252Z" fill="url(#scanner-glass)" stroke="#80bcb5" stroke-width=".9"/>
+                <path d="M249 278Q300 250 351 278Q300 299 249 278Z" fill="url(#scanner-glass)" stroke="#a0dfd1" stroke-width=".9"/>
+                <path d="M249 305Q300 318 351 305Q300 333 249 305Z" fill="url(#scanner-glass)" stroke="#80bcb5" stroke-width=".9"/>
+                <path d="M255 327Q300 305 345 327Q300 346 255 327Z" fill="url(#scanner-glass)" stroke="#a0dfd1" stroke-width=".9"/>
+                <path d="M281 179l-9 50 7 34-5 17 10 45 16 65m20-211 9 50-7 34 5 17-10 45-17 65" fill="none" stroke="#8ee8d0" stroke-opacity=".38" stroke-width=".7"/>
+                <path d="M368 242h18v-8m-18 66h20v8" fill="none" stroke="#6a9693" stroke-width=".85"/>
+                <text x="387" y="232" class="part-detail">GLASS</text>
+                <text x="386" y="279" class="part-label">4× / 4×</text>
+                <text x="384" y="320" class="part-detail">LENS STACK</text>
+              </g>
+
+              <g class="machine-part" data-part="stage">
+                <path d="M251 350h98l-49 41z" fill="url(#scanner-duv-cone)" stroke="#7db4ad" stroke-width=".75"/>
+                <path d="M266 368c5-18 9-12 15-10 13 4 30 4 41 0 5-2 10-2 13 10v15h-69Z" fill="#466e84" fill-opacity=".67" stroke="#8dd9cb" stroke-width=".8"/>
+                <path d="M285 367l15 23 16-23" fill="none" stroke="#d6fff0" stroke-width=".85"/>
+                <path d="M254 373h-40m6-2-6 2 6 2" fill="none" stroke="#8dd9cb" stroke-width=".7"/>
+                <text x="189" y="368" class="part-detail">H₂O</text><text x="185" y="384" class="part-detail">n = 1.44</text>
+                <ellipse cx="300" cy="391" rx="69" ry="7" fill="url(#scanner-wafer)" stroke="#b3a4c5" stroke-width="1"/>
+                <path d="M231 392v5c19 8 112 8 137 0v-5" fill="#383047" stroke="#7e6e91" stroke-width=".8"/>
+                <path d="M218 403h161l5 7-5 4H218l-5-4Z" class="hardware-edge"/>
+                <rect x="203" y="416" width="193" height="4" rx="1" fill="#55476a"/>
+                <rect x="400" y="362" width="40" height="44" rx="2" fill="url(#scanner-field-grid)" stroke="#635777" stroke-width="1"/>
+                <rect x="404" y="367" width="32" height="34" rx="1" fill="#70b8a3" fill-opacity=".17" stroke="#8ee8d0" stroke-width=".9"/>
+                <text x="402" y="418" class="part-detail">FULL FIELD</text>
+              </g>
+
+              <g class="machine-part" data-part="resist">
+                <path d="M300 397v29l-11 12" fill="none" stroke="#8baea9" stroke-width=".8" stroke-dasharray="2 2"/>
+                <rect x="253" y="432" width="163" height="24" rx="3" fill="#1d2730" stroke="#536b79" stroke-width=".8"/>
+                <path d="M263 448h143v4H263z" fill="#575367"/>
+                <path d="M263 445h143v3H263z" fill="#8bcdb5"/>
+                <path d="M270 436v8m8-7v7m8-8v8m8-9v9m8-8v8m8-7v7m8-8v8m8-9v9m8-8v8m8-7v7m8-8v8m8-9v9m8-8v8m8-7v7m8-8v8m8-9v9m8-8v8" stroke="#b0ffe6" stroke-width=".65"/>
+                <text x="181" y="449" class="part-detail">RESIST FILM</text>
+              </g>
+
+              <path class="beam-base" d="M199 101H389v26H301v51L299 221 301 250 298 278 301 304 299 326 300 391"/>
+              <path class="machine-ray" d="M199 101H389v26H301v51L299 221 301 250 298 278 301 304 299 326 300 391"/>
+
+              <g class="machine-hotspot" data-subsystem="source" data-zoom="159 1 559 382.47" role="button" tabindex="0" aria-label="1. Light source" aria-pressed="false">
+                <rect x="174" y="75" width="273" height="72" fill="transparent"/>
+                <path class="leader" d="M439 98h27l25-9h15"/><circle cx="439" cy="98" r="2.25" class="callout-joint"/>
+                <rect x="501" y="68" width="198" height="47" rx="6" class="callout-box"/>
+                <circle cx="520" cy="91" r="11" class="hotspot-ring"/><text x="520" y="91" class="hotspot-number">1</text>
+                <text x="539" y="88" class="callout-text">Light source</text><text x="539" y="103" class="callout-meta">193 nm · ArF EXCIMER</text>
+              </g>
+              <g class="machine-hotspot" data-subsystem="mask" data-zoom="178 14 532 364" role="button" tabindex="0" aria-label="2. Illumination and mask" aria-pressed="false">
+                <rect x="174" y="150" width="273" height="52" fill="transparent"/>
+                <path class="leader" d="M421 172h49l24-2h12"/><circle cx="421" cy="172" r="2.25" class="callout-joint"/>
+                <rect x="501" y="147" width="198" height="47" rx="6" class="callout-box"/>
+                <circle cx="520" cy="170" r="11" class="hotspot-ring"/><text x="520" y="170" class="hotspot-number">2</text>
+                <text x="539" y="167" class="callout-text">Illumination &amp; mask</text><text x="539" y="182" class="callout-meta">TRANSMISSIVE QUARTZ / Cr</text>
+              </g>
+              <g class="machine-hotspot" data-subsystem="optics" data-zoom="190 94 521 356.47" role="button" tabindex="0" aria-label="3. Projection optics" aria-pressed="false">
+                <rect x="174" y="205" width="273" height="146" fill="transparent"/>
+                <path class="leader" d="M439 269h67"/><circle cx="439" cy="269" r="2.25" class="callout-joint"/>
+                <rect x="501" y="246" width="198" height="47" rx="6" class="callout-box"/>
+                <circle cx="520" cy="269" r="11" class="hotspot-ring"/><text x="520" y="269" class="hotspot-number">3</text>
+                <text x="539" y="266" class="callout-text">Projection optics</text><text x="539" y="281" class="callout-meta">1.35 NA · IMMERSION</text>
+              </g>
+              <g class="machine-hotspot" data-subsystem="stage" data-zoom="173 151 538 368.11" role="button" tabindex="0" aria-label="4. Wafer plane and focus" aria-pressed="false">
+                <rect x="174" y="353" width="273" height="69" fill="transparent"/>
+                <path class="leader" d="M443 390h63"/><circle cx="443" cy="390" r="2.25" class="callout-joint"/>
+                <rect x="501" y="367" width="198" height="47" rx="6" class="callout-box"/>
+                <circle cx="520" cy="390" r="11" class="hotspot-ring"/><text x="520" y="390" class="hotspot-number">4</text>
+                <text x="539" y="387" class="callout-text">Wafer plane &amp; focus</text><text x="539" y="402" class="callout-meta">WATER · 26 × 33 mm²</text>
+              </g>
+              <g class="machine-hotspot" data-subsystem="resist" data-zoom="194 166 516 353.05" role="button" tabindex="0" aria-label="5. Resist exposure" aria-pressed="false">
+                <rect x="174" y="425" width="273" height="36" fill="transparent"/>
+                <path class="leader" d="M428 444h48l19 7h11"/><circle cx="428" cy="444" r="2.25" class="callout-joint"/>
+                <rect x="501" y="428" width="198" height="47" rx="6" class="callout-box"/>
+                <circle cx="520" cy="451" r="11" class="hotspot-ring"/><text x="520" y="451" class="hotspot-number">5</text>
+                <text x="539" y="448" class="callout-text">Resist exposure</text><text x="539" y="463" class="callout-meta">6.4 eV · DENSE PHOTONS</text>
+              </g>
+            </g>
+          </svg>
+          <div class="machine-shortcuts" role="group" aria-label="View a subsystem">
+            <button type="button" class="button secondary" data-subsystem-shortcut="source" aria-pressed="false">1 Source</button>
+            <button type="button" class="button secondary" data-subsystem-shortcut="mask" aria-pressed="false">2 Mask</button>
+            <button type="button" class="button secondary" data-subsystem-shortcut="optics" aria-pressed="false">3 Optics</button>
+            <button type="button" class="button secondary" data-subsystem-shortcut="stage" aria-pressed="false">4 Focus</button>
+            <button type="button" class="button secondary" data-subsystem-shortcut="resist" aria-pressed="false">5 Resist</button>
+          </div>
+        </section>
+        <aside class="panel machine-inspector" aria-labelledby="principle-title">
+          <div class="principle-head">
+            <p class="principle-badge" id="principle-badge">03 · Projection optics</p>
+            <span class="principle-scanner" id="principle-scanner" data-scanner="euv">High-NA EUV</span>
+          </div>
+          <h2 id="principle-title">Projection optics</h2>
+          <div id="principle-diagram"></div>
+          <p id="principle-description"></p>
+          <p class="formula principle-formula" id="principle-formula"></p>
+          <table class="machine-specs" id="machine-specs" data-scanner="euv" aria-label="Subsystem specifications by scanner">
+            <thead><tr><th scope="col">Specification</th><th scope="col">193i DUV</th><th scope="col">High-NA EUV</th></tr></thead>
+            <tbody id="principle-specs"></tbody>
+          </table>
+          <button type="button" class="button primary" id="machine-test" aria-describedby="principle-badge">Test this in simulator <span aria-hidden="true">→</span></button>
+        </aside>
+      </div>
+      <template id="micro-duv-source">
+        <svg viewBox="0 0 360 170" role="img" aria-label="Pulsed argon fluoride excimer laser, with an electrical discharge between the cavity reflectors and a 193 nanometer beam emitted through the output coupler.">
+          <rect class="micro-bg" x=".5" y=".5" width="359" height="169" rx="9"/>
+          <text class="micro-name" x="18" y="25">ArF excimer cavity</text>
+          <rect class="micro-component" x="43" y="48" width="215" height="65" rx="13"/>
+          <path class="micro-outline" d="M57 51V109M245 54V107"/>
+          <rect x="52" y="56" width="6" height="49" rx="2" fill="#b6a4dc"/>
+          <rect x="242" y="56" width="6" height="49" rx="2" fill="#73628f"/>
+          <path class="micro-guide" d="M68 81H238"/>
+          <path class="micro-ray micro-mint-ray" d="M248 81H337m-8-4 8 4-8 4"/>
+          <path class="micro-ray micro-mint-ray principle-ray" d="M68 75H237M252 81H335"/>
+          <g class="principle-glow">
+            <ellipse cx="153" cy="81" rx="38" ry="23" fill="#ffbb89" fill-opacity=".08"/>
+            <path class="micro-ray micro-amber-ray" d="m142 59-10 19h10l-6 14m24-27-8 16h9l-5 15m24-20-8 9h7l-3 11"/>
+          </g>
+          <text class="micro-label micro-amber-text" x="149" y="103" text-anchor="middle">ArF* discharge</text>
+          <text class="micro-label micro-highlight" x="275" y="66">193 nm</text>
+          <path class="micro-leader" d="M55 111V128M245 109V128"/>
+          <text class="micro-label" x="18" y="148">High reflector</text>
+          <text class="micro-label" x="199" y="148">Output coupler</text>
+        </svg>
+      </template>
+
+      <template id="micro-euv-source">
+        <svg viewBox="0 0 360 170" role="img" aria-label="A falling tin droplet receives two carbon dioxide laser pulses, forming plasma. A curved multilayer collector directs the emitted 13.5 nanometer light to an intermediate focus.">
+          <rect class="micro-bg" x=".5" y=".5" width="359" height="169" rx="9"/>
+          <text class="micro-name" x="18" y="24">Laser-produced plasma</text>
+          <text class="micro-num" x="253" y="25">Mo/Si collector</text>
+          <path class="micro-guide" d="M132 33V74"/>
+          <circle class="micro-amber-fill" cx="132" cy="45" r="3.6"/>
+          <circle class="micro-amber-fill" cx="132" cy="61" r="3"/>
+          <text class="micro-label" x="145" y="52">Sn droplets</text>
+          <path class="micro-ray micro-amber-ray micro-faint" d="M19 66 126 82M19 78 126 83"/>
+          <path class="micro-ray micro-amber-ray principle-ray" d="M19 66 126 82M19 78 126 83"/>
+          <text class="micro-label micro-amber-text" x="18" y="103">CO₂ pre- and</text>
+          <text class="micro-label micro-amber-text" x="18" y="117">main pulses</text>
+          <path d="M223 42Q285 73 243 119" fill="none" stroke="#665282" stroke-width="9" stroke-linecap="round"/>
+          <path class="micro-outline" d="M220 42Q280 73 240 119"/>
+          <path class="micro-ray micro-faint" d="M131 84 229 48 170 140M131 84 248 108 170 140"/>
+          <path class="micro-ray principle-ray" d="M131 84 253 76 170 140"/>
+          <g class="principle-glow">
+            <circle cx="131" cy="84" r="22" fill="#ae97f5" fill-opacity=".13"/>
+            <circle cx="131" cy="84" r="13" fill="#c9b7ff" fill-opacity=".36"/>
+            <circle cx="131" cy="84" r="5" fill="#f0ddff"/>
+          </g>
+          <circle cx="170" cy="140" r="3" fill="#8ee8d0"/>
+          <text class="micro-label micro-highlight" x="182" y="145">13.5 nm intermediate focus</text>
+        </svg>
+      </template>
+
+      <template id="micro-duv-mask">
+        <svg viewBox="0 0 360 170" role="img" aria-label="Normally incident 193 nanometer light passes through the clear regions of a quartz reticle and is blocked by opaque chromium features.">
+          <rect class="micro-bg" x=".5" y=".5" width="359" height="169" rx="9"/>
+          <text class="micro-name" x="18" y="24">Transmissive quartz/Cr reticle</text>
+          <path class="micro-ray micro-mint-ray micro-faint" d="M55 39V96M167 39V96M277 39V96"/>
+          <path class="micro-ray micro-mint-ray" d="M107 39V134m-4-7 4 7 4-7m111-88v95m-4-7 4 7 4-7"/>
+          <path class="micro-ray micro-mint-ray principle-ray" d="M107 39V131M222 39V131"/>
+          <rect x="20" y="65" width="320" height="30" rx="4" fill="#8ee8d0" fill-opacity=".12" stroke="#71a9a9"/>
+          <rect x="20" y="95" width="68" height="13" rx="2" fill="#574668" stroke="#ad91bc"/>
+          <rect x="128" y="95" width="74" height="13" rx="2" fill="#574668" stroke="#ad91bc"/>
+          <rect x="243" y="95" width="97" height="13" rx="2" fill="#574668" stroke="#ad91bc"/>
+          <path class="micro-amber-ray" d="m51 93 8 8m0-8-8 8m112-8 8 8m0-8-8 8m98-8 8 8m0-8-8 8" fill="none" stroke-width="1.6"/>
+          <text class="micro-label micro-highlight" x="329" y="84" text-anchor="end">Quartz</text>
+          <path class="micro-leader" d="M76 109V137M224 137V142"/>
+          <text class="micro-label micro-amber-text" x="18" y="153">Cr blocks</text>
+          <text class="micro-label" x="169" y="153">Clear openings transmit</text>
+        </svg>
+      </template>
+
+      <template id="micro-euv-mask">
+        <svg viewBox="0 0 360 170" role="img" aria-label="An approximately six-degree schematic beam reflects from the molybdenum-silicon reticle multilayer. Absorber height casts an angle-dependent shadow. A separate top view suggests a curvilinear mask correction.">
+          <rect class="micro-bg" x=".5" y=".5" width="359" height="169" rx="9"/>
+          <text class="micro-name" x="18" y="24">Reflective EUV reticle</text>
+          <path class="micro-divider" d="M235 34V149"/>
+          <path class="micro-guide" d="M119 37V107"/>
+          <path class="micro-ray micro-faint" d="M110 40 119 109 128 40"/>
+          <path class="micro-ray principle-ray" d="M110 40 119 109 128 40"/>
+          <path class="micro-leader" d="M88 58 109 50"/>
+          <text class="micro-num" x="18" y="61">≈6° schematic</text>
+          <rect class="micro-component" x="18" y="109" width="204" height="25" rx="2"/>
+          <path d="M19 114H221M19 122H221M19 130H221" fill="none" stroke="#9279b8" stroke-width="3"/>
+          <rect x="38" y="84" width="36" height="25" rx="2" fill="#554864" stroke="#ad91bc"/>
+          <rect x="155" y="83" width="34" height="26" rx="2" fill="#554864" stroke="#ad91bc"/>
+          <path d="M187 84 197 109H188Z" fill="#ffbb89" fill-opacity=".52"/>
+          <path class="micro-leader" d="M195 110 207 143"/>
+          <text class="micro-label" x="18" y="153">Mo/Si stack</text>
+          <text class="micro-label micro-amber-text" x="124" y="153">Absorber shadow</text>
+          <rect x="246" y="43" width="100" height="85" rx="6" fill="#181423" stroke="#40354e"/>
+          <path d="M264 56H283V92H330V113H264Z" fill="none" stroke="#8ee8d0" stroke-opacity=".7" stroke-dasharray="3 3"/>
+          <path d="M264 58Q267 52 282 55Q289 57 288 66L284 84Q283 94 300 94H320Q333 92 332 103Q334 115 324 116H273Q262 117 263 107Z"
+            fill="#7b65a8" fill-opacity=".32" stroke="#c9b7ff" stroke-width="1.4"/>
+          <text class="micro-label" x="296" y="144" text-anchor="middle">Curvilinear ILT</text>
+        </svg>
+      </template>
+
+      <template id="micro-duv-optics">
+        <svg viewBox="0 0 360 170" role="img" aria-label="Rays from the final projection lens refract at the water meniscus and converge at the wafer. Water's refractive index of 1.44 enables a wafer-side numerical aperture of 1.35.">
+          <rect class="micro-bg" x=".5" y=".5" width="359" height="169" rx="9"/>
+          <text class="micro-name" x="18" y="24">Final lens and immersion gap</text>
+          <path d="M41 39H319L303 76Q180 93 57 76Z" fill="#493a5c" stroke="#a08eb9" stroke-width="1.4"/>
+          <path d="M57 76Q180 93 303 76Q327 104 307 127H53Q33 104 57 76Z" fill="#8ee8d0" fill-opacity=".1" stroke="#649c9c"/>
+          <path class="micro-guide" d="M180 44V127"/>
+          <path class="micro-ray micro-mint-ray" d="M43 48 58 77 180 127 302 77 317 48M104 46 126 84 180 127 234 84 256 46"/>
+          <path class="micro-ray micro-mint-ray principle-ray" d="M43 48 58 77 180 127M317 48 302 77 180 127M104 46 126 84 180 127"/>
+          <rect class="micro-wafer" x="43" y="127" width="274" height="9" rx="2"/>
+          <circle class="micro-mint-fill principle-glow" cx="180" cy="127" r="3.4"/>
+          <text class="micro-label" x="180" y="61" text-anchor="middle">Projection glass</text>
+          <text class="micro-label micro-highlight" x="21" y="154">Water n = 1.44</text>
+          <text class="micro-label" x="253" y="154">NA = 1.35</text>
+        </svg>
+      </template>
+
+      <template id="micro-euv-optics">
+        <svg viewBox="0 0 360 170" role="img" aria-label="EUV reflections from repeated molybdenum-silicon bilayers add constructively. The pupil has a stop at 21 percent of its outer radius. The small reticle-to-wafer sketch shows stronger reduction along the vertical axis.">
+          <rect class="micro-bg" x=".5" y=".5" width="359" height="169" rx="9"/>
+          <text class="micro-name" x="18" y="24">Bragg multilayer</text>
+          <text class="micro-name" x="226" y="24">Annular pupil</text>
+          <path class="micro-divider" d="M209 13V155"/>
+          <path class="micro-guide" d="M102 38V120"/>
+          <rect x="24" y="88" width="162" height="46" rx="3" fill="#292439" stroke="#9987ad"/>
+          <path d="M25 94H185M25 106H185M25 118H185M25 130H185" fill="none" stroke="#7d66a0" stroke-width="5"/>
+          <path d="M25 100H185M25 112H185M25 124H185" fill="none" stroke="#577784" stroke-width="4"/>
+          <path class="micro-ray micro-faint" d="M78 40 95 93 113 40M85 40 105 105 126 40M92 40 116 117 142 40"/>
+          <path class="micro-ray principle-ray" d="M78 40 95 93 113 40M85 40 105 105 126 40M92 40 116 117 142 40"/>
+          <path class="micro-leader" d="M174 95H181M179 95V107M174 107H181"/>
+          <text class="micro-num" x="23" y="153">d ≈ 6.9 nm</text>
+          <text class="micro-num" x="106" y="153">2d cos θ ≈ λ</text>
+          <circle cx="282" cy="75" r="35" fill="#655983" fill-opacity=".48" stroke="#c9b7ff" stroke-width="1.4"/>
+          <path class="micro-guide" d="M246 75H317M282 39V111"/>
+          <circle cx="282" cy="75" r="7.35" fill="#11101a" stroke="#ffbb89" stroke-width="1.5"/>
+          <path class="micro-leader" d="M286 81 301 112"/>
+          <text class="micro-label micro-amber-text" x="282" y="124" text-anchor="middle">21% inner radius</text>
+          <rect x="218" y="136" width="126" height="22" rx="4" fill="#221c31" stroke="#524269"/>
+          <rect x="223" y="140" width="12" height="14" fill="none" stroke="#a08eb9"/>
+          <path class="micro-leader" d="M239 147H249m-3-3 3 3-3 3"/>
+          <rect x="253" y="144" width="12" height="6" fill="#c9b7ff" fill-opacity=".42" stroke="#c9b7ff"/>
+          <text class="micro-num" x="306" y="151" text-anchor="middle">4× X · 8× Y</text>
+        </svg>
+      </template>
+
+      <template id="micro-duv-stage">
+        <svg viewBox="0 0 360 170" role="img" aria-label="Schematic side-by-side focus windows. The 193i immersion example has a wider axial window than the selected High-NA EUV example. The 64 percent reduction quoted elsewhere compares only 0.33 and 0.55 NA EUV.">
+          <rect class="micro-bg" x=".5" y=".5" width="359" height="169" rx="9"/>
+          <text class="micro-name" x="18" y="24">193i immersion</text>
+          <text class="micro-name" x="200" y="24">High-NA EUV</text>
+          <path class="micro-divider" d="M180 16V133"/>
+          <path class="micro-guide" d="M89 35V119M267 35V119"/>
+          <rect x="23" y="55" width="132" height="51" rx="4" fill="#8ee8d0" fill-opacity=".09" stroke="#8ee8d0" stroke-opacity=".35"/>
+          <rect x="200" y="71" width="133" height="19" rx="4" fill="#c9b7ff" fill-opacity=".14" stroke="#c9b7ff" stroke-opacity=".52"/>
+          <path class="micro-ray micro-mint-ray" d="M28 38Q80 68 82 81T28 118M151 38Q98 68 96 81T151 118"/>
+          <path class="micro-ray" d="M220 38Q261 74 261 81T220 118M314 38Q274 74 274 81T314 118"/>
+          <path class="micro-guide" d="M23 81H155M200 81H333"/>
+          <circle class="micro-mint-fill principle-glow" cx="89" cy="81" r="2.8"/>
+          <circle class="micro-lavender-fill principle-glow" cx="267" cy="81" r="2.8"/>
+          <text class="micro-label" x="90" y="132" text-anchor="middle">Wafer focus window</text>
+          <text class="micro-label" x="266" y="132" text-anchor="middle">Narrower axial window</text>
+          <text class="micro-num" x="180" y="154" text-anchor="middle">Within EUV: (0.33 / 0.55)² = 0.36</text>
+        </svg>
+      </template>
+
+      <template id="micro-euv-stage">
+        <svg viewBox="0 0 360 170" role="img" aria-label="A 0.33 NA EUV cone with a broad axial focus window beside a steeper 0.55 NA EUV cone. At the same wavelength and focus criterion, High-NA has 36 percent of the depth of focus, a 64 percent reduction.">
+          <rect class="micro-bg" x=".5" y=".5" width="359" height="169" rx="9"/>
+          <text class="micro-name" x="18" y="24">0.33 NA EUV</text>
+          <text class="micro-name" x="202" y="24">0.55 NA EUV</text>
+          <path class="micro-divider" d="M181 16V137"/>
+          <rect x="20" y="54" width="140" height="50" rx="4" fill="#8ee8d0" fill-opacity=".1" stroke="#8ee8d0" stroke-opacity=".42"/>
+          <rect x="201" y="70" width="135" height="18" rx="4" fill="#c9b7ff" fill-opacity=".14" stroke="#c9b7ff" stroke-opacity=".56"/>
+          <path class="micro-guide" d="M90 35V125M269 35V125M20 79H160M201 79H336"/>
+          <path class="micro-ray micro-mint-ray" d="M65 36Q84 67 84 79T65 121M115 36Q96 67 96 79T115 121"/>
+          <path class="micro-ray" d="M226 36Q264 68 264 79T226 121M311 36Q274 68 274 79T311 121"/>
+          <path class="micro-ray micro-mint-ray principle-ray" d="M65 36Q84 67 84 79M115 36Q96 67 96 79"/>
+          <path class="micro-ray principle-ray" d="M226 36Q264 68 264 79M311 36Q274 68 274 79"/>
+          <text class="micro-label" x="90" y="133" text-anchor="middle">100% relative DOF</text>
+          <text class="micro-label" x="268" y="133" text-anchor="middle">36% relative DOF</text>
+          <text class="micro-num" x="180" y="154" text-anchor="middle">Fixed λ and focus criterion</text>
+        </svg>
+      </template>
+
+      <template id="micro-duv-resist">
+        <svg viewBox="0 0 360 170" role="img" aria-label="A dense illustrative stream of 193 nanometer photons reaching a resist film. Each DUV photon carries 6.42 electron volts, yielding more incident photons than EUV at the same energy dose.">
+          <rect class="micro-bg" x=".5" y=".5" width="359" height="169" rx="9"/>
+          <text class="micro-name" x="18" y="25">Dense incident photon stream</text>
+          <text class="micro-num" x="342" y="25" text-anchor="end">6.42 eV</text>
+          <rect x="17" y="97" width="326" height="30" rx="3" fill="#25353c" stroke="#42767c"/>
+          <rect class="micro-wafer" x="17" y="127" width="326" height="11" rx="2"/>
+          <path class="micro-ray micro-mint-ray micro-faint" d="M31 48v53m19-58v55m19-45v53m19-58v55m19-65v58m19-52v59m19-49v44m19-53v57m19-55v64m19-53v44m19-63v55m19-49v58m19-61v52m19-43v51m19-56v58m19-65v63m19-52v57"/>
+          <path class="micro-ray micro-mint-ray principle-ray" d="M31 48v53m19-58v55m19-45v53m19-58v55m19-65v58m19-52v59m19-49v44m19-53v57m19-55v64m19-53v44m19-63v55m19-49v58m19-61v52m19-43v51m19-56v58m19-65v63m19-52v57"/>
+          <g class="micro-mint-fill principle-glow">
+            <circle cx="31" cy="101" r="2.8"/><circle cx="69" cy="106" r="2.8"/><circle cx="107" cy="96" r="2.8"/><circle cx="126" cy="103" r="2.8"/>
+            <circle cx="183" cy="111" r="2.8"/><circle cx="240" cy="103" r="2.8"/><circle cx="278" cy="102" r="2.8"/><circle cx="335" cy="107" r="2.8"/>
+          </g>
+          <text class="micro-label" x="18" y="154">Resist on wafer</text>
+          <text class="micro-num" x="342" y="154" text-anchor="end">Illustrative density</text>
+        </svg>
+      </template>
+
+      <template id="micro-euv-resist">
+        <svg viewBox="0 0 360 170" role="img" aria-label="Sparse 91.8 electron volt photons expose two EUV resist films. The model CAR absorbs ten percent and has a three nanometer Gaussian blur. MOR absorbs 27 percent and has a one nanometer local reaction blur.">
+          <rect class="micro-bg" x=".5" y=".5" width="359" height="169" rx="9"/>
+          <text class="micro-name" x="18" y="24">CAR · 10% absorbed</text>
+          <text class="micro-name" x="190" y="24">MOR · 27% absorbed</text>
+          <path class="micro-divider" d="M180 34V145"/>
+          <rect x="17" y="87" width="147" height="38" rx="3" fill="#312444" stroke="#73618b"/>
+          <rect x="195" y="87" width="148" height="38" rx="3" fill="#263c40" stroke="#548384"/>
+          <rect class="micro-wafer" x="17" y="125" width="147" height="9" rx="2"/>
+          <rect class="micro-wafer" x="195" y="125" width="148" height="9" rx="2"/>
+          <path class="micro-ray micro-faint" d="M39 44v80m45-76v55m32-60v44m28-39v76m71-80v80m35-76v54m39-59v70m29-65v76"/>
+          <path class="micro-ray principle-ray" d="M39 44v80m45-76v55m32-60v44m28-39v76m71-80v80m35-76v54m39-59v70m29-65v76"/>
+          <rect x="151" y="43" width="58" height="18" rx="3" fill="#15121e" stroke="#40354e"/>
+          <text class="micro-num" x="180" y="56" text-anchor="middle">91.8 eV</text>
+          <g class="principle-glow">
+            <ellipse cx="84" cy="103" rx="34" ry="16" fill="#c9b7ff" fill-opacity=".2" stroke="#c9b7ff" stroke-opacity=".55"/>
+            <ellipse cx="84" cy="103" rx="21" ry="10" fill="#c9b7ff" fill-opacity=".19"/>
+            <circle class="micro-lavender-fill" cx="84" cy="103" r="3.5"/>
+            <circle cx="250" cy="102" r="10" fill="#8ee8d0" fill-opacity=".23" stroke="#8ee8d0" stroke-opacity=".6"/>
+            <circle cx="289" cy="113" r="10" fill="#8ee8d0" fill-opacity=".23" stroke="#8ee8d0" stroke-opacity=".6"/>
+            <circle class="micro-mint-fill" cx="250" cy="102" r="3.3"/><circle class="micro-mint-fill" cx="289" cy="113" r="3.3"/>
+          </g>
+          <text class="micro-label" x="18" y="152">Acid blur σ = 3 nm</text>
+          <text class="micro-label micro-highlight" x="194" y="152">Local blur σ = 1 nm</text>
+        </svg>
+      </template>
+    </section>
+
+    <section class="guided" aria-labelledby="guided-title">
+      <h2 class="section-label" id="guided-title">Guided experiments · From DUV to curvilinear ILT</h2>
+      <div class="preset-grid">
+        <button type="button" class="preset" data-preset="resolution" aria-pressed="false"><span class="preset-icon">Step 1</span><span><strong class="preset-title">Traditional DUV limit</strong><span class="preset-desc">Compare 10 nm lines across three scanners</span></span></button>
+        <button type="button" class="preset" data-preset="focus" aria-pressed="false"><span class="preset-icon">Step 2</span><span><strong class="preset-title">High-NA focus &amp; pupil trade-off</strong><span class="preset-desc">Inspect an L-corner at +30 nm defocus</span></span></button>
+        <button type="button" class="preset" data-preset="noise" aria-pressed="false"><span class="preset-icon">Step 3</span><span><strong class="preset-title">EUV shot noise &amp; MOR</strong><span class="preset-desc">Compare CAR and MOR at 20 mJ/cm²</span></span></button>
+        <button type="button" class="preset" data-preset="inverse" aria-pressed="false"><span class="preset-icon">Step 4</span><span><strong class="preset-title">Curvilinear ILT recovery</strong><span class="preset-desc">Optimize the mask to sharpen an L-corner</span></span></button>
+      </div>
+    </section>
+
+    <section class="workspace" id="workspace" role="tabpanel" aria-labelledby="tab-optics" tabindex="-1" hidden>
+      <section class="panel image-panel" aria-labelledby="view-title">
+        <div class="panel-head">
+          <div><h2 class="panel-title" id="view-title">Wafer image</h2><p class="panel-meta" id="experiment-note"></p></div>
+          <label class="check-label"><input type="checkbox" id="outline" checked> Target outline</label>
+        </div>
+        <div class="diagnosis-bar" id="physics-diagnosis" role="status" aria-atomic="true">
+          <span class="diagnosis-pill" id="diagnosis-status"></span>
+          <p id="diagnosis-text"></p>
+        </div>
+        <div class="canvas-grid">
+          <figure class="canvas-card">
+            <figcaption class="canvas-head"><span id="map-title-0">Target pattern</span><span class="map-label" id="map-tag-0"></span></figcaption>
+            <div class="canvas-wrap"><canvas id="map-0" role="img" aria-labelledby="map-title-0"></canvas></div>
+            <div class="canvas-foot"><span id="map-note-0"></span><span id="scale-bar"><i></i>20 nm</span></div>
+            <button type="button" class="map-select" id="select-map-0" aria-labelledby="map-title-0" aria-pressed="false" hidden></button>
+          </figure>
+          <figure class="canvas-card">
+            <figcaption class="canvas-head"><span id="map-title-1">Aerial image</span><span class="map-label" id="map-tag-1"></span></figcaption>
+            <div class="canvas-wrap"><canvas id="map-1" role="img" aria-labelledby="map-title-1"></canvas></div>
+            <div class="canvas-foot"><span id="map-note-1"></span><span class="heat-scale" aria-label="Intensity color scale from 0 to 1"><span>0</span><i></i><span>1</span></span></div>
+            <button type="button" class="map-select" id="select-map-1" aria-labelledby="map-title-1" aria-pressed="false" hidden></button>
+          </figure>
+          <figure class="canvas-card">
+            <figcaption class="canvas-head"><span id="map-title-2">Developed resist</span><span class="map-label" id="map-tag-2"></span></figcaption>
+            <div class="canvas-wrap"><canvas id="map-2" role="img" aria-labelledby="map-title-2"></canvas></div>
+            <div class="canvas-foot"><span id="map-note-2"></span></div>
+            <button type="button" class="map-select" id="select-map-2" aria-labelledby="map-title-2" aria-pressed="false" hidden></button>
+          </figure>
+        </div>
+      </section>
+      <aside class="panel controls" aria-label="Simulation controls">
+        <div class="panel-head controls-head"><div><h2 class="panel-title" id="control-title">Optical settings</h2><p class="panel-meta" id="control-sub">Wafer-side imaging</p></div></div>
+        <div class="control-group">
+          <div class="control">
+            <label for="tool">Projection system</label>
+            <select id="tool">
+              <option value="high">High-NA EUV · 0.55 NA</option>
+              <option value="low">Low-NA EUV · 0.33 NA</option>
+              <option value="duv">193i DUV · 1.35 NA</option>
+            </select>
+          </div>
+          <div class="control">
+            <label for="pattern">Target geometry</label>
+            <select id="pattern">
+              <option value="grating">10 nm dense lines</option>
+              <option value="isolated">Isolated line</option>
+              <option value="elbow">L-shaped corner</option>
+              <option value="contacts">2D contact array</option>
+            </select>
+          </div>
+          <div class="control" id="mask-input" hidden>
+            <label for="mask">Exposure mask</label>
+            <select id="mask"><option value="target">Target mask</option><option value="optimized">Optimized mask</option></select>
+            <label class="check-label" id="binarize-mask-control" hidden><input type="checkbox" id="binarize-mask" aria-controls="map-0 map-1 map-2"> Binarize mask (0/1)</label>
+          </div>
+          <div class="control"><div class="control-row"><label for="defocus">Wafer defocus</label><output id="defocus-out" for="defocus"></output></div><input id="defocus" type="range" min="-60" max="60" step="1" value="0"><div class="range-labels"><span>−60 nm</span><span>Best focus</span><span>+60 nm</span></div></div>
+          <div class="control"><div class="control-row"><label for="obscuration">Central obscuration</label><output id="obscuration-out" for="obscuration"></output></div><input id="obscuration" type="range" min="0" max=".40" step=".01" value=".21"></div>
+          <div class="pupil-preview"><canvas id="pupil" role="img" aria-label="Centered projection pupil"></canvas><div><strong id="pupil-name">Annular pupil</strong><span id="pupil-note"></span></div></div>
+          <div class="control"><div class="control-row"><label for="sigma">Source offset σ</label><output id="sigma-out" for="sigma"></output></div><input id="sigma" type="range" min="0" max=".95" step=".01" value=".80"></div>
+        </div>
+        <div class="control-group" id="resist-controls" hidden>
+          <div class="control"><label for="resist">Resist model</label><select id="resist"><option value="car">CAR · chemically amplified</option><option value="mor">MOR · metal oxide</option></select></div>
+          <div class="control" id="dose-control"><div class="control-row"><label for="dose">Incident dose</label><output id="dose-out" for="dose"></output></div><input id="dose" type="range" min="10" max="100" step="1" value="40"></div>
+          <p class="control-hint" id="resist-params"></p>
+        </div>
+        <div class="control-group threshold-group">
+          <div class="control"><div class="control-row"><label for="threshold">Resist threshold</label><output id="threshold-out" for="threshold"></output></div><input id="threshold" type="range" min=".05" max=".75" step=".01" value=".24"></div>
+          <div class="control-actions" id="optics-actions"><button type="button" id="toggle-compare" class="button secondary" aria-pressed="true">Compare three tools</button></div>
+          <div class="control-actions" id="resist-actions" hidden>
+            <label class="check-label"><input type="checkbox" id="shot-noise" checked> Photon shot noise</label>
+            <button type="button" id="next-seed" class="button secondary">Resample photons</button>
+            <button type="button" id="compare-resists" class="button secondary" aria-pressed="false">Compare CAR and MOR</button>
+          </div>
+          <div class="control-actions" id="ilt-actions" hidden>
+            <div class="solver-progress"><progress id="ilt-progress" max="60" value="0" aria-label="ILT iterations"></progress><span id="ilt-iteration">0 / 60</span></div>
+            <button type="button" id="run-ilt" class="button primary">Run live ILT</button>
+            <button type="button" id="compare-initial-print" class="button secondary" aria-pressed="false" aria-controls="map-2" disabled>Compare initial print</button>
+            <div class="button-row"><button type="button" id="reset-ilt" class="button secondary">Reset</button><button type="button" id="transfer-ilt" class="button secondary" disabled>Test in resist</button></div>
+            <p class="control-hint" id="ilt-status" role="status"></p>
+          </div>
+        </div>
+      </aside>
+      <section class="metrics" aria-label="Live pattern measurements" id="metrics"></section>
+      <section class="panel chart-panel" aria-labelledby="chart-title">
+        <div class="panel-head">
+          <div><h2 class="panel-title" id="chart-title">Centerline intensity</h2><p class="panel-meta" id="chart-note"></p></div>
+          <div id="chart-actions" class="chart-actions"></div>
+        </div>
+        <div id="chart-legend" class="chart-legend" aria-hidden="true"></div>
+        <div class="chart-wrap"><canvas id="chart" role="img" aria-labelledby="chart-title chart-summary"></canvas></div>
+        <p id="chart-summary" class="sr-only"></p>
+      </section>
+    </section>
+
+    <section class="methods" id="methods" role="tabpanel" aria-labelledby="tab-methods" hidden>
+      <div class="panel methods-intro">
+        <h2>Inside the simulator</h2>
+        <p>MECH6045 Lecture 7 introduces numerical aperture, projection lithography and optical proximity correction. This lab extends those concepts with a model that can be inspected and tested at each stage of exposure.</p>
+        <button type="button" class="button secondary" id="verify">Run numerical checks</button>
+        <div class="check-results" id="verification" role="status" hidden></div>
+      </div>
+      <div class="docs-grid">
+        <article class="panel docs-card course-bridge">
+          <h3>MECH6045 Lecture 7 → 2026 frontier</h3>
+          <dl class="method-list">
+            <div><dt>Rayleigh scaling and 193i immersion</dt><dd>Compare a 1.35 NA immersion system with 0.33 and 0.55 NA EUV. At fixed EUV wavelength and focus criterion, the higher aperture reduces the scaled depth of focus by 64%.</dd></div>
+            <div><dt>EUV Bragg mirrors</dt><dd>Extend reflective projection to 4×/8× anamorphic reduction and an annular pupil with a 21% inner radius. Model the shot noise of 91.8 eV photons and compare CAR with a tin-based MOR model.</dd></div>
+            <div><dt>Manhattan OPC and inverse lithography</dt><dd>Go from rectilinear edge corrections to live adjoint-gradient ILT that can form curved mask boundaries and assist features.</dd></div>
+          </dl>
+        </article>
+        <article class="panel docs-card">
+          <h3>Fourier projection</h3>
+          <div class="formula">E<sub>s</sub> = ℱ⁻¹[P<sub>s</sub> ℱ(M)]<br>I = ∑<sub>s</sub> w<sub>s</sub>|E<sub>s</sub>|²</div>
+          <p>Each illumination angle shifts the pupil in spatial frequency. Its annular support passes frequencies between <i>r</i><sub>obs</sub> × NA/λ and NA/λ. At σ = 0 the source is on-axis. At σ &gt; 0 the model averages four equally weighted off-axis intensities, with σ measured as a fraction of the pupil radius.</p>
+          <div class="formula">φ(ρ) = (2πΔz/λ)[√(n² − λ²ρ²) − n]</div>
+          <p>The exact scalar defocus phase uses the wafer-side refractive index <i>n</i>, including immersion for 193i. Subtracting the constant phase leaves intensity unchanged. The grid has periodic boundaries, with spatial frequencies in cycles per nanometer.</p>
+        </article>
+        <article class="panel docs-card">
+          <h3>Photon statistics &amp; resist</h3>
+          <div class="formula">E<sub>γ</sub> = hc/λ<br>μ = D I Δx² η/E<sub>γ</sub><br>K ∼ Poisson(μ)</div>
+          <p>Each pixel draws an absorbed photon count, then a Gaussian convolution models chemical blur. A threshold on the resulting normalized signal defines the exposed region. Compare materials at the same seed, or resample to see how individual defects vary.</p>
+          <p>CAR uses 10% absorption and 3 nm blur. MOR uses 27% absorption and 1 nm blur. The absorption, blur and threshold are illustrative material settings. Dose changes the count statistics at a fixed normalized threshold.</p>
+        </article>
+        <article class="panel docs-card">
+          <h3>Inverse lithography</h3>
+          <div class="formula">M = sigmoid(θ)<br>Z = sigmoid[β(BI − T)]<br>ℒ = mean((Z − Y)²) + γ mean(|∇M|²)</div>
+          <p>Gaussian blur <i>B</i> acts on the deterministic aerial image. The adjoint applies the same blur, multiplies by each complex field, and propagates through the conjugate pupil. The real mask gradient includes the smoothness term and the sigmoid derivative. The solver uses Adam with backtracking on objective increases.</p>
+          <p>The optimized mask is a continuous pixel field. Local dose-shaping features can emerge as the solution evolves. A manufacturable mask would also require binarization and rule checks for minimum feature size and spacing.</p>
+        </article>
+        <article class="panel docs-card">
+          <h3>What the measurements mean</h3>
+          <dl class="method-list">
+            <div><dt>EPE</dt><dd>Mean absolute normal distance from target edges to deterministic resist threshold crossings. Missing edges receive the local search-distance penalty.</dd></div>
+            <div><dt>NILS</dt><dd>Mean normal aerial-image log slope at matched threshold crossings, multiplied by nominal feature width. The 2.1 marker is a teaching reference.</dd></div>
+            <div><dt>3σ LER</dt><dd>Three standard deviations of edge shifts along matched straight segments, after subtracting the mean shift for each edge. Low crossing coverage limits interpretation.</dd></div>
+            <div><dt>Defects</dt><dd>Connected printed components spanning multiple target features are reported as bridges. Split target features and unprinted features are counted separately.</dd></div>
+            <div><dt>Focus response</dt><dd>Sampled deterministic EPE versus defocus for the selected resist and threshold, with an optional target-mask comparison.</dd></div>
+          </dl>
+        </article>
+        <article class="panel docs-card">
+          <h3>Device benchmarks &amp; limits</h3>
+          <p>ASML specifies 13 nm resolution for 0.33 NA EUV and 8 nm for 0.55 NA EUV. At fixed wavelength and focus criterion, the Rayleigh depth-of-focus scaling gives (0.33/0.55)² = 0.36, a 64% decrease.</p>
+          <p>EXE uses 4×/8× anamorphic demagnification and a 26 × 16.5 mm² half-field. This lab uses wafer-plane coordinates and a circular scalar pupil with configurable relative obscuration. The High-NA default blocks the central 21% of the pupil radius. The model omits polarization, reflective mask 3D effects, aberrations, scanner-specific source shapes and full resist chemistry.</p>
+          <p>The numerical work includes an FFT round-trip and energy check, a finite-difference test of the complex adjoint and side-by-side experiments with repeatable photon draws.</p>
+        </article>
+        <article class="panel docs-card">
+          <h3>Sources &amp; industry context</h3>
+          <ul class="source-list">
+            <li>ASML describes ArF excimer emission and the two-pulse tin plasma source. <a href="https://www.asml.com/en/technology/lithography-principles/light-and-lasers" target="_blank" rel="noreferrer">Light and lasers</a></li>
+            <li>ASML specifies 193 nm, 1.35 NA, 4× reduction and the full wafer field for its 193i platform. <a href="https://www.asml.com/products/duv-lithography-systems/twinscan-nxt-1965ci" target="_blank" rel="noreferrer">TWINSCAN NXT:1965Ci</a></li>
+            <li>ASML distinguishes the exposure and metrology chief-ray angles for its High-NA reticle. <a href="https://www.euvlitho.com/2021/P3.pdf#page=34" target="_blank" rel="noreferrer">High-NA reticle design, slide 34</a></li>
+            <li>LLNL reports a representative 6.9 nm Mo/Si bilayer period. <a href="https://www.osti.gov/servlets/purl/15002502" target="_blank" rel="noreferrer">High-precision multilayer reflectometry</a></li>
+            <li>ASML explains how a water layer between the lens and wafer extends DUV imaging. <a href="https://www.asml.com/en/company/stories/2023/how-immersion-lithography-saved-moores-law" target="_blank" rel="noreferrer">Immersion lithography overview</a></li>
+            <li>De Winter et al. describe the annular High-NA pupil and its normalized 0.21 inner radius. <a href="https://doi.org/10.1117/12.2572878" target="_blank" rel="noreferrer">Proceedings of SPIE · 2020</a></li>
+            <li>ASML reports 13 nm and 8 nm resolution for its two EUV platforms. <a href="https://ourbrand.asml.com/asset/d7b914e6-fdd1-4262-b805-d80f3efcb39a/2026_04_15_Presentation-Investor-Relations-Q1-2026.pdf" target="_blank" rel="noreferrer">Q1 2026 investor presentation</a></li>
+            <li>ASML describes EXE's anamorphic optics and half-field architecture. <a href="https://www.asml.com/en/company/stories/2024/5-things-high-na-euv" target="_blank" rel="noreferrer">High-NA EUV overview</a></li>
+            <li>ASML reports High-NA exposure on specific Intel 18A layers for a subset of shipping Panther Lake processors. <a href="https://ourbrand.asml.com/asset/9078cf4d-91fd-4dd9-a5d5-d1caab6dc046/2026_07_15_Presentation-Investor-Relations-Q2-2026.pdf#page=6" target="_blank" rel="noreferrer">ASML Q2 2026 results, p. 6</a> and <a href="https://www.intel.com/content/www/us/en/newsroom/news/intel-foundry/intel-foundry-asml-accelerate-industry-readiness-for-high-na-euv.html" target="_blank" rel="noreferrer">Intel production update</a></li>
+            <li>He et al. model 3D mask effects in full-chip adjoint optimization. <a href="https://www.light-am.com/article/doi/10.37188/lam.2026.049" target="_blank" rel="noreferrer">Light: Advanced Manufacturing · 2026</a></li>
+            <li>Yi and Chen optimize curvilinear masks using B-splines and constrained Delaunay triangulation. <a href="https://www.global-sci.com/csiam-am/article/view/24050" target="_blank" rel="noreferrer">CSIAM Transactions on Applied Mathematics · 2026</a></li>
+            <li>The eBeam Initiative surveys curvilinear mask readiness across mask shops and suppliers. <a href="https://www.ebeam.org/docs/ebeam-initiative-bacus-2025-roundup-release-final-en.pdf" target="_blank" rel="noreferrer">2025 Luminaries Survey</a></li>
+          </ul>
+        </article>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer shell"><span>EUV–ILT Lab · MECH6045</span><span>2D scalar model · Browser-local simulation</span></footer>
+  <noscript><p class="shell">Enable JavaScript to run the simulator.</p></noscript>
+  <script>
+"use strict";
+const LabCore = (() => {
+  const N = 128;
+  const DX = 1.25;
+  const CELLS = N * N;
+  const PERIOD = N * DX;
+  const TAU = 2 * Math.PI;
+  const PLANCK = 6.62607015e-34;
+  const LIGHT_SPEED = 299792458;
+  const ELECTRON_VOLT = 1.602176634e-19;
+
+  const TOOLS = {
+    duv: {name: '193i DUV', wavelength: 193, na: 1.35, index: 1.44, obscuration: 0},
+    low: {name: 'Low-NA EUV', wavelength: 13.5, na: 0.33, index: 1, obscuration: 0},
+    high: {name: 'High-NA EUV', wavelength: 13.5, na: 0.55, index: 1, obscuration: 0.21},
+  };
+  const RESISTS = {
+    car: {name: 'CAR', absorption: 0.10, sigma: 3},
+    mor: {name: 'MOR', absorption: 0.27, sigma: 1},
+  };
+  const PATTERNS = {
+    grating: {name: 'Dense grating', width: 10, pitch: 20},
+    elbow: {name: 'L-shaped elbow', width: 12.5},
+    contacts: {name: 'Contact array', width: 12.5, pitch: 32.5},
+    isolated: {name: 'Isolated line', width: 12.5},
+  };
+
+  const reversed = new Uint16Array(N);
+  for (let i = 1; i < N; i++) reversed[i] = (reversed[i >> 1] >> 1) | ((i & 1) * (N >> 1));
+  const cos = new Float64Array(N / 2);
+  const sin = new Float64Array(N / 2);
+  for (let i = 0; i < N / 2; i++) {
+    cos[i] = Math.cos(TAU * i / N);
+    sin[i] = Math.sin(TAU * i / N);
+  }
+
+  function fftLine(re, im, start, stride, sign) {
+    for (let a = 0; a < N; a++) {
+      const b = reversed[a];
+      if (a >= b) continue;
+      const i = start + a * stride;
+      const j = start + b * stride;
+      const r = re[i];
+      const t = im[i];
+      re[i] = re[j];
+      im[i] = im[j];
+      re[j] = r;
+      im[j] = t;
+    }
+    for (let span = 2; span <= N; span *= 2) {
+      const half = span / 2;
+      const twiddleStride = N / span;
+      for (let offset = 0; offset < N; offset += span) {
+        for (let k = 0; k < half; k++) {
+          const i = start + (offset + k) * stride;
+          const j = i + half * stride;
+          const t = k * twiddleStride;
+          const c = cos[t];
+          const s = sign * sin[t];
+          const r = c * re[j] - s * im[j];
+          const v = s * re[j] + c * im[j];
+          re[j] = re[i] - r;
+          im[j] = im[i] - v;
+          re[i] += r;
+          im[i] += v;
+        }
+      }
+    }
+  }
+
+  function fft2(re, im, inverse = false) {
+    const sign = inverse ? 1 : -1;
+    for (let y = 0; y < N; y++) fftLine(re, im, y * N, 1, sign);
+    for (let x = 0; x < N; x++) fftLine(re, im, x, N, sign);
+    if (inverse) {
+      for (let i = 0; i < CELLS; i++) {
+        re[i] /= CELLS;
+        im[i] /= CELLS;
+      }
+    }
+  }
+
+  function makeTarget(pattern) {
+    const target = new Float32Array(CELLS);
+    if (pattern === 'grating') {
+      for (let y = 0; y < N; y++) {
+        for (let x = 0; x < N; x++) target[y * N + x] = ((x + 4) % 16 < 8) ? 1 : 0;
+      }
+    } else if (pattern === 'contacts') {
+      for (const cy of [38, 64, 90]) {
+        for (const cx of [38, 64, 90]) {
+          for (let y = cy - 5; y < cy + 5; y++) target.fill(1, y * N + cx - 5, y * N + cx + 5);
+        }
+      }
+    } else if (pattern === 'isolated') {
+      for (let y = 29; y < 99; y++) target.fill(1, y * N + 59, y * N + 69);
+    } else {
+      for (let y = 25; y < 98; y++) target.fill(1, y * N + 33, y * N + 43);
+      for (let y = 88; y < 98; y++) target.fill(1, y * N + 43, y * N + 101);
+    }
+    return target;
+  }
+
+  function makeOptics({tool = 'high', defocus = 0, obscuration = TOOLS[tool].obscuration, sigma = 0.8} = {}) {
+    const {wavelength, na, index} = TOOLS[tool];
+    const radius = Math.min(1, Math.max(0, sigma)) * na;
+    const inner = Math.min(0.95, Math.max(0, obscuration));
+    const sources = radius === 0 ? [[0, 0]] : [[radius, 0], [-radius, 0], [0, radius], [0, -radius]];
+    const outerSquared = na ** 2;
+    const innerSquared = (inner * na) ** 2;
+    const phaseScale = TAU * defocus / wavelength;
+    const reducedFrequencies = Float64Array.from({length: N}, (_, i) => (i < N / 2 ? i : i - N) * wavelength / PERIOD);
+    const channels = sources.map(([sx, sy]) => {
+      const bins = [];
+      const real = [];
+      const imag = [];
+      for (let y = 0; y < N; y++) {
+        const fySquared = (reducedFrequencies[y] + sy) ** 2;
+        for (let x = 0; x < N; x++) {
+          const transverseSquared = (reducedFrequencies[x] + sx) ** 2 + fySquared;
+          if (transverseSquared > outerSquared + 1e-13 || transverseSquared < innerSquared) continue;
+          // Subtract the axial phase shared by all frequencies of a coherent field.
+          const phase = phaseScale * (Math.sqrt(index ** 2 - transverseSquared) - index);
+          bins.push(y * N + x);
+          real.push(Math.cos(phase));
+          imag.push(Math.sin(phase));
+        }
+      }
+      return {bins: Uint16Array.from(bins), real: Float64Array.from(real), imag: Float64Array.from(imag)};
+    });
+    const pupil = new Float32Array(CELLS);
+    const displayRadius = N * 0.43;
+    for (let y = 0; y < N; y++) {
+      for (let x = 0; x < N; x++) {
+        const radial = Math.hypot(x + 0.5 - N / 2, y + 0.5 - N / 2) / displayRadius;
+        pupil[y * N + x] = +(radial <= 1 && radial >= inner);
+      }
+    }
+    return {tool, defocus, obscuration: inner, sigma, sourceCount: channels.length, channels, pupil};
+  }
+
+  function forward(mask, optics, keepFields = false) {
+    const maskRe = Float64Array.from(mask);
+    const maskIm = new Float64Array(CELLS);
+    fft2(maskRe, maskIm);
+    const fields = [];
+    const aerial = new Float64Array(CELLS);
+    const weight = 1 / optics.sourceCount;
+    for (const channel of optics.channels) {
+      const re = new Float64Array(CELLS);
+      const im = new Float64Array(CELLS);
+      for (let k = 0; k < channel.bins.length; k++) {
+        const i = channel.bins[k];
+        const c = channel.real[k];
+        const s = channel.imag[k];
+        re[i] = c * maskRe[i] - s * maskIm[i];
+        im[i] = s * maskRe[i] + c * maskIm[i];
+      }
+      fft2(re, im, true);
+      for (let i = 0; i < CELLS; i++) aerial[i] += weight * (re[i] ** 2 + im[i] ** 2);
+      if (keepFields) fields.push({re, im});
+    }
+    return {aerial, fields};
+  }
+
+  function image(mask, optics) {
+    return forward(mask, optics).aerial;
+  }
+
+  const gaussianKernels = new Map();
+  function blur(array, sigmaNm) {
+    if (sigmaNm <= 0) return array.slice();
+    let kernel = gaussianKernels.get(sigmaNm);
+    if (!kernel) {
+      const sigma = sigmaNm / DX;
+      const radius = Math.ceil(4 * sigma);
+      kernel = Float64Array.from({length: radius * 2 + 1}, (_, i) => Math.exp(-0.5 * ((i - radius) / sigma) ** 2));
+      const sum = kernel.reduce((total, value) => total + value, 0);
+      for (let k = 0; k < kernel.length; k++) kernel[k] /= sum;
+      gaussianKernels.set(sigmaNm, kernel);
+    }
+    const radius = (kernel.length - 1) / 2;
+    const tmp = new Float64Array(CELLS);
+    const result = new Float64Array(CELLS);
+    const wrap = N - 1;
+    for (let y = 0; y < N; y++) {
+      const row = y * N;
+      for (let x = 0; x < N; x++) {
+        let sum = 0;
+        for (let k = -radius; k <= radius; k++) sum += array[row + ((x + k) & wrap)] * kernel[k + radius];
+        tmp[row + x] = sum;
+      }
+    }
+    for (let y = 0; y < N; y++) {
+      for (let x = 0; x < N; x++) {
+        let sum = 0;
+        for (let k = -radius; k <= radius; k++) sum += tmp[((y + k) & wrap) * N + x] * kernel[k + radius];
+        result[y * N + x] = sum;
+      }
+    }
+    return result;
+  }
+
+  function photonEnergy(tool) {
+    return PLANCK * LIGHT_SPEED / (TOOLS[tool].wavelength * 1e-9 * ELECTRON_VOLT);
+  }
+
+  function randomGenerator(seed) {
+    let state = seed >>> 0;
+    return () => {
+      state = (state + 0x6d2b79f5) | 0;
+      let mixed = Math.imul(state ^ (state >>> 15), state | 1);
+      mixed = mixed ^ (mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61));
+      return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function poisson(mean, random) {
+    let count = 0;
+    // Independent Poisson pieces sum to a Poisson variate. Limiting each piece's
+    // mean keeps inverse-CDF summation away from exponential underflow.
+    for (let left = mean; left > 0; left -= 24) {
+      const rate = Math.min(left, 24);
+      const uniform = random();
+      let probability = Math.exp(-rate);
+      let cumulative = probability;
+      let sample = 0;
+      while (uniform >= cumulative) {
+        sample++;
+        probability *= rate / sample;
+        const next = cumulative + probability;
+        if (next === cumulative) break;
+        cumulative = next;
+      }
+      count += sample;
+    }
+    return count;
+  }
+
+  function binaryMap(values, threshold) {
+    return Uint8Array.from(values, (value) => +(value >= threshold));
+  }
+
+  function develop(aerial, {tool = 'high', resist = 'car', dose = 40, threshold = 0.24, noise = true, seed = 1} = {}) {
+    const {absorption, sigma} = RESISTS[resist];
+    const photonsAtUnitIntensity = Math.max(0, dose) * DX ** 2 * 1e-17 * absorption / (photonEnergy(tool) * ELECTRON_VOLT);
+    const expected = blur(aerial, sigma);
+    const meanPhotons = aerial.reduce((sum, intensity) => sum + intensity, 0) * photonsAtUnitIntensity / CELLS;
+    let latent = expected;
+    let photons = null;
+    if (noise) {
+      const draw = randomGenerator(seed);
+      photons = Uint32Array.from(aerial, (intensity) => poisson(Math.max(0, intensity) * photonsAtUnitIntensity, draw));
+      latent = photonsAtUnitIntensity > 0 ? blur(Float64Array.from(photons, (count) => count / photonsAtUnitIntensity), sigma) : new Float64Array(CELLS);
+    } else if (photonsAtUnitIntensity === 0) {
+      latent = new Float64Array(CELLS);
+    }
+    return {latent, printed: binaryMap(latent, threshold), expected, photons, meanPhotons, photonsAtUnitIntensity};
+  }
+
+  function sigmoid(x) {
+    return 1 / (1 + Math.exp(-x));
+  }
+
+  function evaluate(solver, mask) {
+    const {aerial, fields} = forward(mask, solver.optics, true);
+    const latent = blur(aerial, solver.sigma);
+    const z = new Float64Array(CELLS);
+    const wrap = N - 1;
+    let fidelity = 0;
+    let smoothness = 0;
+    for (let y = 0; y < N; y++) {
+      const row = y * N;
+      const nextRow = ((y + 1) & wrap) * N;
+      for (let x = 0; x < N; x++) {
+        const i = row + x;
+        z[i] = sigmoid(solver.beta * (latent[i] - solver.threshold));
+        fidelity += (z[i] - solver.target[i]) ** 2;
+        smoothness += (mask[i] - mask[row + ((x + 1) & wrap)]) ** 2 + (mask[i] - mask[nextRow + x]) ** 2;
+      }
+    }
+    return {
+      aerial, fields, latent, z,
+      printed: binaryMap(latent, solver.threshold),
+      loss: (fidelity + solver.smoothness * smoothness) / CELLS,
+    };
+  }
+
+  function maskGradient(solver, mask, evaluation) {
+    const gradLatent = Float64Array.from(evaluation.z, (z, i) => 2 * (z - solver.target[i]) * solver.beta * z * (1 - z));
+    // The circular Gaussian is symmetric, so this applies its transpose.
+    const gradAerial = blur(gradLatent, solver.sigma);
+    const gradient = new Float64Array(CELLS);
+    const weightScale = 2 / solver.optics.sourceCount;
+    for (let s = 0; s < solver.optics.sourceCount; s++) {
+      const field = evaluation.fields[s];
+      const channel = solver.optics.channels[s];
+      const re = Float64Array.from(gradAerial, (value, i) => value * field.re[i]);
+      const im = Float64Array.from(gradAerial, (value, i) => value * field.im[i]);
+      fft2(re, im);
+      const adjointRe = new Float64Array(CELLS);
+      const adjointIm = new Float64Array(CELLS);
+      for (let k = 0; k < channel.bins.length; k++) {
+        const i = channel.bins[k];
+        const c = channel.real[k];
+        const q = channel.imag[k];
+        adjointRe[i] = c * re[i] + q * im[i];
+        adjointIm[i] = c * im[i] - q * re[i];
+      }
+      fft2(adjointRe, adjointIm, true);
+      for (let i = 0; i < CELLS; i++) gradient[i] += weightScale * adjointRe[i];
+    }
+    const penalty = 2 * solver.smoothness;
+    const wrap = N - 1;
+    for (let y = 0; y < N; y++) {
+      const row = y * N;
+      const above = ((y - 1) & wrap) * N;
+      const below = ((y + 1) & wrap) * N;
+      for (let x = 0; x < N; x++) {
+        const i = row + x;
+        const adjacent = mask[above + x] + mask[below + x] + mask[row + ((x - 1) & wrap)] + mask[row + ((x + 1) & wrap)];
+        gradient[i] = (gradient[i] + penalty * (4 * mask[i] - adjacent)) / CELLS;
+      }
+    }
+    return gradient;
+  }
+
+  function makeOptimizer(target, optics, {threshold = 0.24, resist = 'car', smoothness = 0.008, beta = 15, learningRate = 0.24, initialMask} = {}) {
+    const template = initialMask ?? target;
+    const mask = Float64Array.from(template, (value) => Math.max(0.05, Math.min(0.95, value)));
+    const theta = Float64Array.from(mask, (value) => Math.log(value / (1 - value)));
+    const solver = {
+      target, optics, threshold, sigma: RESISTS[resist].sigma, smoothness, beta, learningRate,
+      mask, theta, iteration: 0, momentum: new Float64Array(CELLS), velocity: new Float64Array(CELLS),
+    };
+    return Object.assign(solver, evaluate(solver, mask));
+  }
+
+  function optimizeStep(solver) {
+    const gradient = maskGradient(solver, solver.mask, solver);
+    const nextIteration = solver.iteration + 1;
+    const firstMomentCorrection = 1 - 0.9 ** nextIteration;
+    const secondMomentCorrection = 1 - 0.999 ** nextIteration;
+    const direction = new Float64Array(CELLS);
+    for (let i = 0; i < CELLS; i++) {
+      const m = solver.mask[i];
+      const g = CELLS * gradient[i] * m * (1 - m);
+      solver.momentum[i] = 0.9 * solver.momentum[i] + 0.1 * g;
+      solver.velocity[i] = 0.999 * solver.velocity[i] + 0.001 * g ** 2;
+      direction[i] = (solver.momentum[i] / firstMomentCorrection) / (Math.sqrt(solver.velocity[i] / secondMomentCorrection) + 1e-7);
+    }
+    const theta = new Float64Array(CELLS);
+    const mask = new Float64Array(CELLS);
+    // Backtrack only when momentum overshoots the objective.
+    for (const step of [1, 0.5, 0.25]) {
+      for (let i = 0; i < CELLS; i++) {
+        theta[i] = solver.theta[i] - step * solver.learningRate * direction[i];
+        mask[i] = sigmoid(theta[i]);
+      }
+      const candidate = evaluate(solver, mask);
+      if (candidate.loss <= solver.loss) {
+        Object.assign(solver, candidate, {theta, mask});
+        break;
+      }
+    }
+    solver.iteration = nextIteration;
+    return solver;
+  }
+
+  function verify() {
+    const random = randomGenerator(2026);
+    const input = Float64Array.from({length: CELLS}, () => random() - 0.5);
+    const re = input.slice();
+    const im = new Float64Array(CELLS);
+    const inputEnergy = input.reduce((sum, value) => sum + value ** 2, 0);
+    fft2(re, im);
+    const spectrumEnergy = re.reduce((sum, value, i) => sum + value ** 2 + im[i] ** 2, 0) / CELLS;
+    const parsevalError = Math.abs(spectrumEnergy / inputEnergy - 1);
+    fft2(re, im, true);
+    let fftError = 0;
+    for (let i = 0; i < CELLS; i++) fftError = Math.max(fftError, Math.abs(re[i] - input[i]), Math.abs(im[i]));
+
+    const optics = makeOptics({tool: 'high', defocus: 24});
+    const target = makeTarget('elbow');
+    const solver = makeOptimizer(target, optics);
+    const gradient = maskGradient(solver, solver.mask, solver);
+    const direction = Float64Array.from({length: CELLS}, (_, i) => Math.cos(TAU * (i % N) / 32) * Math.cos(TAU * Math.floor(i / N) / 64));
+    const epsilon = 1e-5;
+    const positive = Float64Array.from(solver.mask, (value, i) => value + epsilon * direction[i]);
+    const negative = Float64Array.from(solver.mask, (value, i) => value - epsilon * direction[i]);
+    const analytic = gradient.reduce((sum, value, i) => sum + value * direction[i], 0);
+    const numeric = (evaluate(solver, positive).loss - evaluate(solver, negative).loss) / (2 * epsilon);
+    const adjointError = Math.abs(analytic - numeric) / Math.max(1e-10, Math.abs(analytic), Math.abs(numeric));
+    return {fftError, parsevalError, adjointError, analytic, numeric, passed: fftError < 1e-10 && parsevalError < 1e-10 && adjointError < 1e-5};
+  }
+
+  return {N, DX, TOOLS, RESISTS, PATTERNS, makeTarget, makeOptics, image, blur, develop, photonEnergy, makeOptimizer, optimizeStep, verify};
+})();
+const LabMetrics = (() => {
+  function binary(signal, threshold) {
+    return Uint8Array.from(signal, value => Number(value >= threshold));
+  }
+
+  function labelComponents(mask, n, periodic) {
+    const labels = new Int32Array(mask.length);
+    const queue = new Int32Array(mask.length);
+    const areas = [0];
+    for (let i = 0; i < mask.length; i++) {
+      if (!mask[i] || labels[i]) continue;
+      const id = areas.length;
+      const visit = next => {
+        if (mask[next] && !labels[next]) {
+          labels[next] = id;
+          queue[tail++] = next;
+        }
+      };
+      let tail = 1;
+      labels[i] = id;
+      queue[0] = i;
+      for (let head = 0; head < tail; head++) {
+        const j = queue[head];
+        const x = j % n;
+        const y = (j - x) / n;
+        if (x > 0) visit(j - 1);
+        else if (periodic) visit(j + n - 1);
+        if (x < n - 1) visit(j + 1);
+        else if (periodic) visit(j - n + 1);
+        if (y > 0) visit(j - n);
+        else if (periodic) visit(j + n * (n - 1));
+        if (y < n - 1) visit(j + n);
+        else if (periodic) visit(j - n * (n - 1));
+      }
+      areas.push(tail);
+    }
+    return { labels, areas };
+  }
+
+  function create(target, n, dx, { pattern = '', width = 10, edgeSearchNm } = {}) {
+    const periodic = pattern === 'grating';
+    const line = periodic || pattern === 'isolated';
+    const searchNm = edgeSearchNm ?? Math.max(2 * dx, width / 2);
+    const searchPx = searchNm / dx;
+    const farthestBracket = Math.floor(searchPx + 0.5);
+    const mask = binary(target, 0.5);
+    const { labels, areas } = labelComponents(mask, n, periodic);
+    const edges = [];
+    const tracks = new Map();
+    const wrap = value => (value + n) % n;
+
+    function addEdge(axis, start, fixed, startValue, endValue) {
+      if (startValue === endValue) return;
+      const rising = startValue < endValue;
+      let track = -1;
+      // The line presets run in y. Exclude the ends of finite lines from LER.
+      if (line && axis === 0) {
+        const key = `${start}|${rising}`;
+        if (!tracks.has(key)) tracks.set(key, tracks.size);
+        track = tracks.get(key);
+      }
+      const brackets = [];
+      for (let offset = -farthestBracket; offset <= farthestBracket; offset++) {
+        const position = start + offset;
+        if (!periodic && (position < 0 || position >= n - 1)) continue;
+        const a = periodic ? wrap(position) : position;
+        const b = periodic ? wrap(position + 1) : position + 1;
+        const low = axis === 0 ? fixed * n + a : a * n + fixed;
+        const high = axis === 0 ? fixed * n + b : b * n + fixed;
+        brackets.push({ low, high, offset: offset - 0.5 });
+      }
+      edges.push({ rising, brackets, track });
+    }
+
+    const lineRows = line ? new Uint16Array(areas.length * n) : null;
+    const rowSpans = Array.from({ length: areas.length }, () => [n, -1]);
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        const i = y * n + x;
+        if (x < n - 1 || periodic) addEdge(0, x, y, mask[i], mask[y * n + wrap(x + 1)]);
+        if (y < n - 1 || periodic) addEdge(1, y, x, mask[i], mask[wrap(y + 1) * n + x]);
+        const id = labels[i];
+        if (lineRows && id) {
+          lineRows[id * n + y]++;
+          rowSpans[id][0] = Math.min(rowSpans[id][0], y);
+          rowSpans[id][1] = Math.max(rowSpans[id][1], y);
+        }
+      }
+    }
+    return { n, dx, periodic, width, searchNm, searchPx, edges, trackCount: tracks.size, labels, areas, lineRows, rowSpans };
+  }
+
+  function crossing(edge, signal, threshold, searchPx, result) {
+    let bestDistance = Infinity;
+    for (const bracket of edge.brackets) {
+      const a = signal[bracket.low];
+      const b = signal[bracket.high];
+      const straddles = edge.rising ? a < threshold && b >= threshold : b < threshold && a >= threshold;
+      if (!straddles) continue;
+      const slope = b - a;
+      const displace = bracket.offset + (threshold - a) / slope;
+      const distance = Math.abs(displace);
+      if (distance <= searchPx + 1e-7 && distance < bestDistance) {
+        result.shift = displace;
+        result.slope = Math.abs(slope);
+        bestDistance = distance;
+      }
+    }
+    return bestDistance < Infinity;
+  }
+
+  function measure(geometry, aerial, printedSignal, threshold) {
+    const { edges, searchPx, searchNm, dx, width } = geometry;
+    const sameSignal = aerial === printedSignal;
+    const location = { shift: 0, slope: 0 };
+    let epe = 0;
+    let slopes = 0;
+    let missed = 0;
+    let nilsEdges = 0;
+    for (const edge of edges) {
+      const printed = crossing(edge, printedSignal, threshold, searchPx, location);
+      if (printed) epe += Math.abs(location.shift) * dx;
+      else {
+        missed++;
+        epe += searchNm;
+      }
+      if (sameSignal ? printed : crossing(edge, aerial, threshold, searchPx, location)) {
+        slopes += location.slope;
+        nilsEdges++;
+      }
+    }
+    return {
+      epe: edges.length ? epe / edges.length : null,
+      nils: nilsEdges && threshold > 0 ? width * slopes / (dx * threshold * nilsEdges) : null,
+      missed,
+      totalEdges: edges.length,
+      nilsEdges
+    };
+  }
+
+  function defects(geometry, printed) {
+    const { n, periodic, labels, areas, lineRows, rowSpans } = geometry;
+    const formed = labelComponents(printed, n, periodic);
+    const overlaps = Array.from({ length: areas.length }, () => new Map());
+    const printedHits = new Uint32Array(formed.areas.length);
+    const rowHits = lineRows ? new Uint16Array(lineRows.length) : null;
+    let targetPixels = 0;
+    let printedTargetPixels = 0;
+
+    for (let i = 0; i < labels.length; i++) {
+      const intended = labels[i];
+      if (!intended) continue;
+      targetPixels++;
+      const actual = formed.labels[i];
+      if (!actual) continue;
+      printedTargetPixels++;
+      const counts = overlaps[intended];
+      counts.set(actual, (counts.get(actual) ?? 0) + 1);
+      if (rowHits) rowHits[intended * n + Math.floor(i / n)]++;
+    }
+
+    let missing = 0;
+    let pinches = 0;
+    for (let id = 1; id < areas.length; id++) {
+      // A few isolated pixels should not identify a printed feature or a split.
+      const support = Math.min(areas[id], Math.max(2, Math.ceil(areas[id] * 0.015)));
+      let parts = 0;
+      for (const [actual, count] of overlaps[id]) {
+        if (count < support) continue;
+        printedHits[actual]++;
+        parts++;
+      }
+      if (parts === 0) {
+        missing++;
+        continue;
+      }
+      let interrupted = false;
+      if (rowHits) {
+        const [first, last] = rowSpans[id];
+        const rowMin = periodic ? first : first + 1;
+        const rowMax = periodic ? last : last - 1;
+        for (let y = rowMin; y <= rowMax; y++) {
+          const row = id * n + y;
+          if (lineRows[row] && !rowHits[row]) {
+            interrupted = true;
+            break;
+          }
+        }
+      }
+      if (parts > 1 || interrupted) pinches++;
+    }
+    let bridges = 0;
+    for (const hits of printedHits) if (hits > 1) bridges++;
+    return { bridges, pinches, missing, features: areas.length - 1, coverage: targetPixels ? printedTargetPixels / targetPixels : 0 };
+  }
+
+  function stochastic(geometry, stochasticSignal, deterministicSignal, threshold) {
+    const { edges, trackCount, searchPx, dx } = geometry;
+    const counts = new Uint32Array(trackCount);
+    const sums = new Float64Array(trackCount);
+    const squares = new Float64Array(trackCount);
+    const location = { shift: 0, slope: 0 };
+    let referenceSamples = 0;
+    let totalSamples = 0;
+    let validSamples = 0;
+    for (const edge of edges) {
+      const track = edge.track;
+      if (track < 0) continue;
+      referenceSamples++;
+      if (!crossing(edge, deterministicSignal, threshold, searchPx, location)) continue;
+      totalSamples++;
+      const reference = location.shift;
+      if (!crossing(edge, stochasticSignal, threshold, searchPx, location)) continue;
+      const difference = (location.shift - reference) * dx;
+      validSamples++;
+      counts[track]++;
+      sums[track] += difference;
+      squares[track] += difference * difference;
+    }
+    let residualSquares = 0;
+    let degrees = 0;
+    for (let track = 0; track < trackCount; track++) {
+      if (counts[track] < 2) continue;
+      residualSquares += squares[track] - sums[track] ** 2 / counts[track];
+      degrees += counts[track] - 1;
+    }
+    return {
+      ler: degrees ? 3 * Math.sqrt(Math.max(0, residualSquares) / degrees) : null,
+      validSamples,
+      totalSamples,
+      referenceSamples,
+      ...defects(geometry, binary(stochasticSignal, threshold))
+    };
+  }
+
+  return { binary, create, defects, measure, stochastic };
+})();
+(() => {
+  const machinePrinciples = {
+    source: {
+      label: 'Light source',
+      preset: 'noise',
+      duv: {
+        title: 'ArF excimer laser',
+        description: 'An electrical discharge excites argon fluoride in the laser cavity, and stimulated emission produces 193 nm pulses. At equal incident dose, 193 nm light delivers about 14.3 times as many photons as 13.5 nm EUV.',
+        formula: 'Eγ = hc/λ ≈ 6.42 eV'
+      },
+      euv: {
+        title: 'Tin-droplet plasma source',
+        description: 'A CO₂ laser pre-pulse flattens a molten tin droplet, then a stronger pulse generates an EUV-emitting plasma. A multilayer collector directs 13.5 nm light into a vacuum beam path because air strongly absorbs it.',
+        formula: 'Eγ = hc/λ ≈ 91.8 eV'
+      },
+      specs: [
+        ['Wavelength', '193 nm', '13.5 nm'],
+        ['Photon energy', '6.42 eV', '91.8 eV'],
+        ['Emitter', 'ArF excimer', 'Sn plasma']
+      ]
+    },
+    mask: {
+      label: 'Illumination & mask',
+      preset: 'inverse',
+      duv: {
+        title: 'Transmissive quartz reticle',
+        description: 'The illuminator sets the angular distribution before 193 nm light reaches the patterned quartz reticle. Clear regions transmit light and opaque chromium regions block it, creating the diffraction orders that encode the pattern.',
+        formula: 'First-order spatial frequency |f₁| = 1/p'
+      },
+      euv: {
+        title: 'Reflective multilayer reticle',
+        description: 'An oblique beam reflects from the Mo/Si stack beneath the patterned absorber, whose height can shadow an edge. Curvilinear inverse lithography adjusts mask contours to compensate for predicted printing errors.',
+        formula: 'Geometric shadow scale ≈ t tan θ'
+      },
+      specs: [
+        ['Mask stack', 'Quartz / Cr', 'Mo/Si + absorber'],
+        ['Mask angle', 'Near-normal transmission', '≈5.3° exposure · 6° metrology'],
+        ['Imaging path', 'Transmission', 'Reflection']
+      ]
+    },
+    optics: {
+      label: 'Projection optics',
+      preset: 'resolution',
+      duv: {
+        title: 'Water-immersion projection',
+        description: 'The projection column reduces the reticle pattern by 4× in both axes. A water meniscus raises the wafer-side refractive index to about 1.44, enabling 1.35 NA.',
+        formula: 'n₁ sin θ₁ = n₂ sin θ₂  |  NA = n sin θ'
+      },
+      euv: {
+        title: 'Anamorphic Bragg projection',
+        description: 'Reflections from Mo/Si interfaces interfere constructively near the Bragg condition, with θ measured from the surface normal. The annular pupil blocks the inner 21% of its radius, and 4×/8× reduction limits reticle-side ray angles.',
+        formula: '2d cos θ ≈ λ  |  d ≈ 6.9 nm'
+      },
+      specs: [
+        ['Wafer-side NA', '1.35', '0.55'],
+        ['Image reduction', '4× / 4×', '4× / 8×'],
+        ['Central obscuration', 'Clear pupil model', '21% inner radius']
+      ]
+    },
+    stage: {
+      label: 'Wafer plane & focus',
+      preset: 'focus',
+      duv: {
+        title: 'Full-field scan and focus',
+        description: 'The reticle and wafer scan in sync through the exposure slit to cover a 26 × 33 mm² field. Active focus and leveling keep the resist within the usable axial range.',
+        formula: 'Rayleigh scaling  R = k₁λ/NA'
+      },
+      euv: {
+        title: 'Half-field scan and focus',
+        description: 'A magnetically levitated stage scans the wafer in vacuum through a 26 × 16.5 mm² half-field. At fixed wavelength and process factor, raising EUV NA from 0.33 to 0.55 cuts nominal depth of focus by 64%.',
+        formula: 'DOF ∝ λ/NA²  |  (0.33/0.55)² = 0.36'
+      },
+      specs: [
+        ['Wafer field', '26 × 33 mm²', '26 × 16.5 mm²'],
+        ['Wafer-side medium', 'Ultrapure water', 'Vacuum'],
+        ['Exposure cone', '1.35 NA in water', '0.55 NA in vacuum']
+      ]
+    },
+    resist: {
+      label: 'Resist exposure',
+      preset: 'noise',
+      duv: {
+        title: 'High photon count at equal dose',
+        description: 'More photons reach the wafer at 193 nm than at 13.5 nm for the same incident energy dose. In a chemically amplified resist, photon absorption generates acid and the bake allows it to diffuse before development.',
+        formula: 'Incident photon density = D/Eγ'
+      },
+      euv: {
+        title: 'Sparse EUV absorption events',
+        description: 'At equal dose, fewer 91.8 eV photons reach the wafer, so shot noise matters in very thin resist films such as a 15–20 nm example. The simulator contrasts acid diffusion in CAR with a more localized response in tin-based metal oxide resist (MOR).',
+        formula: 'Relative Poisson noise = 1/√⟨Nabsorbed⟩'
+      },
+      specs: [
+        ['Photon energy', '6.42 eV', '91.8 eV'],
+        ['Absorption model', 'Process-dependent', 'CAR 10% · MOR 27%'],
+        ['Blur σ model', 'Process-dependent', 'CAR 3 nm · MOR 1 nm']
+      ]
+    }
+  };
+
+  const { N, DX, TOOLS, RESISTS, PATTERNS } = LabCore;
+  const $ = id => document.getElementById(id);
+  const show = (id, visible) => { $(id).hidden = !visible; };
+  const write = (id, value) => {
+    const node = $(id);
+    const content = String(value);
+    if (node.textContent !== content) node.textContent = content;
+  };
+  const setPressed = (id, pressed) => $(id).setAttribute('aria-pressed', pressed);
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const steps = 60;
+  const colors = { high: '#c9b7ff', low: '#8ee8d0', duv: '#ffbb89', threshold: '#a49ab2', car: '#c9b7ff', mor: '#8ee8d0' };
+  const toolOrder = ['duv', 'low', 'high'];
+  const resistOrder = ['car', 'mor'];
+  const shortTools = { high: 'High-NA EUV', low: 'Low-NA EUV', duv: '193i DUV' };
+  const defaultSettings = {
+    tool: 'high', pattern: 'grating', defocus: 0, obscuration: 0.21, sigma: 0.80,
+    resist: 'car', dose: 40, threshold: 0.24, seed: 42, noise: true,
+    outline: true, compare: true, materialCompare: false, chartView: 'profile',
+    preset: '', mode: 'machine', useOptimized: false, binarizeMask: false, compareInitialPrint: false
+  };
+  const state = { ...defaultSettings };
+  const experiments = {
+    resolution: { mode: 'optics', tool: 'duv', note: 'Inspect each scanner at the same 20 nm pitch and intensity scale.' },
+    focus: { mode: 'optics', pattern: 'elbow', compare: false, defocus: 30, chartView: 'focus',
+      note: 'Compare the two EUV focus curves, then vary the central obscuration.' },
+    noise: { mode: 'resist', dose: 20, seed: 2026, threshold: .28, materialCompare: true,
+      note: 'Select either resist to inspect its defect counts, then vary the dose.' },
+    inverse: { mode: 'ilt', pattern: 'elbow', resist: 'mor', compare: false, note: 'Recover the L-corner and test the optimized mask in resist.' }
+  };
+  const modeTitles = {
+    optics: ['Wafer imaging', 'Optical settings', 'Projection pupil and focus'],
+    resist: ['Resist exposure', 'Exposure settings', 'Photon statistics and chemical blur'],
+    ilt: ['Mask optimization', 'Solver settings', 'Deterministic resist and smoothness']
+  };
+  const opticsCache = new Map();
+  const targetCache = new Map();
+  const imageCache = new WeakMap();
+  let transferred = null;
+  let solver = null;
+  let initialPrint = null;
+  let history = [];
+  let running = false;
+  let solverMessage = '';
+  let solverFrame = 0;
+  let renderFrame = 0;
+  let focusJob = null;
+  let chartData = null;
+
+  function setupMachineExplorer() {
+    const fullView = [0, 0, 760, 520];
+    const svg = $('machine-svg');
+    const scanners = { duv: '193i DUV', euv: 'High-NA EUV' };
+    const subsystemKeys = Object.keys(machinePrinciples);
+    const scenes = Array.from(svg.querySelectorAll('[data-machine-scene]'), scene => ({
+      element: scene,
+      scanner: scene.dataset.machineScene,
+      parts: Array.from(scene.querySelectorAll('[data-part]')),
+      hotspots: Array.from(scene.querySelectorAll('[data-subsystem]'))
+    }));
+    const shortcuts = Array.from($('machine-panel').querySelectorAll('[data-subsystem-shortcut]'));
+    let scanner = 'euv';
+    let subsystem = null;
+    let view = fullView;
+    let zoomFrame = 0;
+
+    function setView(box) {
+      view = box;
+      svg.setAttribute('viewBox', box.join(' '));
+    }
+
+    function zoomTo(box, animate) {
+      if (zoomFrame) cancelAnimationFrame(zoomFrame);
+      zoomFrame = 0;
+      if (!animate || reducedMotion.matches) {
+        setView(box);
+        return;
+      }
+      const from = view;
+      let started;
+      function frame(now) {
+        started ??= now;
+        const progress = Math.min(1, (now - started) / 350);
+        const eased = 1 - (1 - progress) ** 3;
+        setView(progress === 1 ? box : from.map((value, i) => value + (box[i] - value) * eased));
+        zoomFrame = progress < 1 ? requestAnimationFrame(frame) : 0;
+      }
+      zoomFrame = requestAnimationFrame(frame);
+    }
+
+    function updateInspector() {
+      const key = subsystem ?? 'optics';
+      const principle = machinePrinciples[key];
+      const detail = principle[scanner];
+      const index = subsystemKeys.indexOf(key) + 1;
+      write('principle-badge', String(index).padStart(2, '0') + ' · ' + principle.label);
+      write('principle-scanner', scanners[scanner]);
+      $('principle-scanner').dataset.scanner = scanner;
+      write('principle-title', detail.title);
+      write('principle-description', detail.description);
+      write('principle-formula', detail.formula);
+      $('principle-diagram').replaceChildren($('micro-' + scanner + '-' + key).content.cloneNode(true));
+      $('machine-specs').dataset.scanner = scanner;
+      $('principle-specs').replaceChildren(...principle.specs.map(([label, duv, euv]) => {
+        const tr = document.createElement('tr');
+        const th = document.createElement('th');
+        th.scope = 'row';
+        th.textContent = label;
+        tr.append(th);
+        for (const value of [duv, euv]) {
+          const td = document.createElement('td');
+          td.textContent = value;
+          tr.append(td);
+        }
+        return tr;
+      }));
+    }
+
+    function updateMachine(animate) {
+      let selectedHotspot;
+      svg.toggleAttribute('data-zoomed', subsystem !== null);
+      for (const scene of scenes) {
+        const visible = scene.scanner === scanner;
+        scene.element.toggleAttribute('hidden', !visible);
+        for (const part of scene.parts) part.classList.toggle('machine-active', visible && part.dataset.part === subsystem);
+        for (const hotspot of scene.hotspots) {
+          const selected = visible && hotspot.dataset.subsystem === subsystem;
+          hotspot.setAttribute('aria-pressed', selected);
+          hotspot.setAttribute('tabindex', visible && (!subsystem || selected) ? '0' : '-1');
+          if (selected) selectedHotspot = hotspot;
+        }
+      }
+      for (const button of shortcuts) button.setAttribute('aria-pressed', button.dataset.subsystemShortcut === subsystem);
+      for (const key of Object.keys(scanners)) setPressed('machine-' + key, scanner === key);
+      $('machine-reset').disabled = !subsystem;
+      write('machine-cutaway-title', scanners[scanner] + ' cutaway');
+      write('machine-view-label', subsystem ? machinePrinciples[subsystem].label : 'Full optical path');
+      const target = selectedHotspot ? selectedHotspot.dataset.zoom.trim().split(/\s+/).map(Number) : fullView;
+      zoomTo(target, animate);
+      updateInspector();
+    }
+
+    function selectSubsystem(key) {
+      subsystem = key === subsystem ? null : key;
+      updateMachine(true);
+    }
+
+    function resetView() {
+      if (!subsystem) return;
+      const selected = scenes.find(scene => scene.scanner === scanner).hotspots.find(hotspot => hotspot.dataset.subsystem === subsystem);
+      selectSubsystem(subsystem);
+      selected.focus({ preventScroll: true });
+    }
+
+    for (const key of Object.keys(scanners)) $('machine-' + key).addEventListener('click', () => {
+      if (scanner === key) return;
+      scanner = key;
+      updateMachine(false);
+    });
+    for (const scene of scenes) {
+      for (const hotspot of scene.hotspots) {
+        const activate = () => selectSubsystem(hotspot.dataset.subsystem);
+        hotspot.addEventListener('click', activate);
+        hotspot.addEventListener('keydown', event => {
+          if (event.key !== 'Enter' && event.key !== ' ') return;
+          event.preventDefault();
+          activate();
+        });
+      }
+    }
+    for (const button of shortcuts) button.addEventListener('click', () => selectSubsystem(button.dataset.subsystemShortcut));
+    $('machine-reset').addEventListener('click', resetView);
+    $('machine-panel').addEventListener('keydown', event => {
+      if (event.key === 'Escape' && subsystem) {
+        event.preventDefault();
+        resetView();
+      }
+    });
+    $('machine-test').addEventListener('click', () => activatePreset(machinePrinciples[subsystem ?? 'optics'].preset));
+    updateMachine(false);
+  }
+
+  function targetFor(pattern) {
+    if (!targetCache.has(pattern)) {
+      const target = LabCore.makeTarget(pattern);
+      const geometry = LabMetrics.create(target, N, DX, { pattern, width: PATTERNS[pattern].width });
+      targetCache.set(pattern, { target, geometry });
+    }
+    return targetCache.get(pattern);
+  }
+
+  function opticalModel(tool = state.tool, defocus = state.defocus) {
+    const obscuration = tool === 'high' ? state.obscuration : TOOLS[tool].obscuration;
+    const key = [tool, defocus, obscuration, state.sigma].join('/');
+    if (!opticsCache.has(key)) {
+      if (opticsCache.size >= 30) opticsCache.delete(opticsCache.keys().next().value);
+      opticsCache.set(key, LabCore.makeOptics({ tool, defocus, obscuration, sigma: state.sigma }));
+    }
+    return { key, optics: opticsCache.get(key) };
+  }
+
+  function aerialFor(mask, tool = state.tool, defocus = state.defocus) {
+    const { key, optics } = opticalModel(tool, defocus);
+    if (!imageCache.has(mask)) imageCache.set(mask, new Map());
+    const cache = imageCache.get(mask);
+    if (!cache.has(key)) {
+      if (cache.size >= 25) cache.delete(cache.keys().next().value);
+      cache.set(key, LabCore.image(mask, optics));
+    }
+    return cache.get(key);
+  }
+
+  function expose(aerial, { tool = state.tool, resist = state.resist, noise = state.noise } = {}) {
+    return LabCore.develop(aerial, { tool, resist, noise, dose: state.dose, threshold: state.threshold, seed: state.seed });
+  }
+
+  function usesBinaryMask() {
+    return transferred?.pattern === state.pattern && state.useOptimized && state.binarizeMask;
+  }
+
+  const intensityStops = ['#090b17', '#352253', '#6744a2', '#a478f2', '#c29df8', '#e6d0fc', '#fff0d1'];
+  const maskStops = ['#0e101e', '#231a42', '#3f2b69', '#614d9b', '#8e7ac7', '#b8a8ec', '#ece2ff'];
+  const printStops = ['#0d1520', '#123031', '#19605c', '#288e7e', '#50b9a4', '#8adccc', '#b7f0da'];
+  const palette = stops => {
+    const rgb = stops.map(hex => hex.match(/[a-f0-9]{2}/g).map(byte => parseInt(byte, 16)));
+    return Array.from({ length: 256 }, (_, i) => {
+      const p = i * (rgb.length - 1) / 255;
+      const low = Math.min(Math.floor(p), rgb.length - 2);
+      return rgb[low].map((value, c) => Math.round(value + (rgb[low + 1][c] - value) * (p - low)));
+    });
+  };
+  const palettes = { image: palette(intensityStops), mask: palette(maskStops), print: palette(printStops) };
+
+  function drawMap(canvas, field, kind, target, side = N) {
+    if (canvas.width !== side || canvas.height !== side) canvas.width = canvas.height = side;
+    const ctx = canvas.getContext('2d');
+    const img = ctx.createImageData(side, side);
+    const lookup = palettes[kind];
+    for (let i = 0; i < field.length; i++) {
+      const shade = lookup[Math.round(Math.max(0, Math.min(1, field[i])) * 255)];
+      const offset = 4 * i;
+      img.data[offset] = shade[0];
+      img.data[offset + 1] = shade[1];
+      img.data[offset + 2] = shade[2];
+      img.data[offset + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    if (!target || !state.outline) return;
+    ctx.strokeStyle = '#8cf5dcad';
+    ctx.lineWidth = 0.43;
+    ctx.beginPath();
+    for (let y = 0; y < side; y++) {
+      for (let x = 0; x < side; x++) {
+        const i = y * side + x;
+        if (x < side - 1 && target[i] !== target[i + 1]) {
+          ctx.moveTo(x + 1, y);
+          ctx.lineTo(x + 1, y + 1);
+        }
+        if (y < side - 1 && target[i] !== target[i + side]) {
+          ctx.moveTo(x, y + 1);
+          ctx.lineTo(x + 1, y + 1);
+        }
+      }
+    }
+    ctx.stroke();
+  }
+
+  function mapChoice(index) {
+    if (state.mode === 'optics' && state.compare) return { key: 'tool', value: toolOrder[index] };
+    if (state.mode === 'resist' && state.materialCompare && index > 0) return { key: 'resist', value: resistOrder[index - 1] };
+    return null;
+  }
+
+  function map(index, title, tag, note, field, kind, outline = null) {
+    write('map-title-' + index, title);
+    write('map-tag-' + index, tag);
+    write('map-note-' + index, note);
+    const canvas = $('map-' + index);
+    drawMap(canvas, field, kind, outline);
+    if (state.chartView === 'profile' && (kind === 'image' || kind === 'print')) drawCutline(canvas, cutlineRow());
+    const card = canvas.closest('.canvas-card');
+    card.dataset.kind = kind;
+    const choice = mapChoice(index);
+    const selected = choice !== null && state[choice.key] === choice.value;
+    card.classList.toggle('map-selected', selected);
+    show('select-map-' + index, choice !== null);
+    setPressed('select-map-' + index, selected);
+  }
+
+  function drawCutline(canvas, y) {
+    const ctx = canvas.getContext('2d');
+    ctx.save();
+    ctx.setLineDash([2.5, 2]);
+    ctx.strokeStyle = '#fff0d186';
+    ctx.lineWidth = 0.6;
+    ctx.beginPath();
+    ctx.moveTo(0, y + 0.5);
+    ctx.lineTo(canvas.width, y + 0.5);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function zeroOrderBlocked() {
+    return state.tool === 'high' && state.obscuration > 0 && state.sigma < state.obscuration;
+  }
+
+  function drawPupil() {
+    const canvas = $('pupil');
+    const { pupil, sourceCount } = opticalModel().optics;
+    const side = Math.sqrt(pupil.length);
+    drawMap(canvas, pupil, 'mask', null, side);
+    // Match the normalized preview radius used for the aperture in LabCore.
+    const offset = state.sigma * side * 0.43;
+    const poles = sourceCount === 1 ? [[0, 0]] : [[offset, 0], [-offset, 0], [0, offset], [0, -offset]];
+    const blocked = zeroOrderBlocked();
+    const ctx = canvas.getContext('2d');
+    ctx.save();
+    ctx.fillStyle = blocked ? '#ffbb89' : '#8ee8d0';
+    ctx.strokeStyle = '#16141f';
+    ctx.lineWidth = 2;
+    for (const [x, y] of poles) {
+      ctx.beginPath();
+      ctx.arc(side / 2 + x, side / 2 + y, 5.4, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+    canvas.setAttribute('aria-label', 'Projection pupil with ' + (sourceCount === 1 ? 'on-axis illumination' : 'four off-axis poles') + (blocked ? ', 0th order blocked' : ''));
+  }
+
+  const format = (v, digits = 2, unit = '') => Number.isFinite(v) ? v.toFixed(digits) + unit : '—';
+  const percent = value => Math.round(value * 100) + '%';
+  const signed = value => value === 0 ? '0 nm' : (value < 0 ? '−' : '+') + Math.abs(value) + ' nm';
+
+  function imageContrast(aerial) {
+    let low = Infinity;
+    let high = -Infinity;
+    for (const value of aerial) {
+      low = Math.min(low, value);
+      high = Math.max(high, value);
+    }
+    return (high - low) / (high + low || 1);
+  }
+
+  function denseOrdersPass() {
+    const bin = Math.round(N * DX / PATTERNS.grating.pitch);
+    return opticalModel().optics.channels.some(({ bins }) => bins.includes(bin) || bins.includes(N - bin));
+  }
+
+  function diagnosis(status, tone, text) {
+    $('physics-diagnosis').dataset.tone = tone;
+    write('diagnosis-status', status);
+    write('diagnosis-text', text);
+  }
+
+  function renderDiagnosis(measurement, aerial, geometry, exposure, stochastic) {
+    const defocused = Math.abs(state.defocus) >= 20;
+    const grating = state.pattern === 'grating';
+    const blocked = zeroOrderBlocked();
+    const defocusReason = 'Defocus shifts the phases of the transmitted orders, which can reduce edge contrast. ';
+    const dofScaling = 'At fixed EUV wavelength and focus criterion, 0.55 NA gives 64% less nominal depth of focus than 0.33 NA (DOF ∝ λ/NA²).';
+
+    if (state.mode === 'ilt') {
+      if (!solver.iteration) {
+        if (blocked) {
+          return diagnosis('Obscuration effect', 'caution', 'The central obscuration blocks the direct beam for this mask. Move the source poles past the inner pupil radius to recover direct-beam interference before running ILT.');
+        }
+        const contour = state.pattern === 'elbow'
+          ? 'Diffraction can round the L-corner and shorten the line ends'
+          : 'Diffraction can displace the feature edges';
+        return diagnosis('Initial print', 'info', contour + (state.outline ? ' relative to the cyan target outline.' : '.') +
+          ' Run live ILT to improve the printed contour.');
+      }
+      const initial = history[0];
+      const status = running && measurement.loss < initial.loss ? 'ILT converging' : running ? 'ILT running' : 'ILT result';
+      return diagnosis(status, 'progress', 'ILT can form serifs, inner notches and faint sub-resolution assist features (SRAFs) to counter diffraction blur. Initial → current solver EPE is ' +
+        format(initial.epe, 2, ' nm') + ' → ' + format(measurement.epe, 2, ' nm') + '.');
+    }
+
+    const photons = exposure
+      ? state.resist.toUpperCase() + ' averages ' + format(exposure.meanPhotons, 2) + ' absorbed photons per pixel at ' +
+        format(LabCore.photonEnergy(state.tool), 1, ' eV/photon') +
+        (state.tool === 'duv' ? ', using illustrative EUV resist parameters.' : '.')
+      : '';
+    if (blocked) {
+      let effect = 'Blocking the zeroth order leaves only diffracted light, which can produce frequency doubling when opposite orders interfere within one source pole.';
+      if (grating) {
+        effect = denseOrdersPass()
+          ? 'The zeroth order is blocked and each pole passes at most one first order, so the grating image stays flat.'
+          : 'The central obscuration blocks the zeroth order and the first orders also miss the pupil, so the grating image is dark.';
+      }
+      return diagnosis('Obscuration effect', 'caution', effect + ' ' + (photons || 'Move σ past the inner radius to pass the direct beam.'));
+    }
+
+    if (state.mode === 'optics') {
+      const contrast = imageContrast(aerial);
+      if (grating && (contrast < 0.05 || measurement.nils == null) && !denseOrdersPass()) {
+        const cutoff = TOOLS[state.tool].na / TOOLS[state.tool].wavelength;
+        const reason = 1 / PATTERNS.grating.pitch > (1 + state.sigma) * cutoff
+          ? 'The ±1 diffraction orders fall outside the NA/λ cutoff even with the current source offset.'
+          : 'The central obscuration blocks first orders that fall within the outer NA/λ limit.';
+        return diagnosis('Diffraction limit', 'caution', reason + ' The zeroth order alone gives a physically expected flat image.');
+      }
+      if (defocused) return diagnosis('Defocus', 'caution', defocusReason + dofScaling);
+      if (grating && measurement.nils == null) {
+        return diagnosis('Threshold mismatch', 'caution', 'The pupil passes a first order, but the current threshold finds no matching aerial edges. Check the threshold against the line profile.');
+      }
+      if (grating) {
+        return diagnosis('Expected physics', 'info', 'A first diffraction order reaches the pupil and interferes with the zeroth order, forming the dense-line image. The selected tool gives ' + percent(contrast) + ' Michelson contrast.');
+      }
+      return diagnosis('Expected physics', 'info', 'The pupil filters spatial frequencies above NA/λ, softening fine edges. The live EPE measures the displacement from the target contour.');
+    }
+
+    if (defocused) {
+      return diagnosis('Defocus', 'caution', 'Defocus changes the phase of transmitted orders, and 0.55 NA has about 36% of the nominal Low-NA EUV depth of focus at a fixed criterion. ' + photons);
+    }
+    const defectTypes = ['bridges', 'pinches', 'missing'];
+    const hasDefects = defectTypes.some(key => stochastic[key] > 0);
+    const lowNils = measurement.nils != null && measurement.nils < 2.1;
+    const reference = state.noise && hasDefects
+      ? LabMetrics.defects(geometry, LabMetrics.binary(exposure.expected, state.threshold))
+      : stochastic;
+    const addedDefects = defectTypes.some(key => stochastic[key] > reference[key]);
+    let explanation;
+    if (!state.noise) {
+      explanation = hasDefects ? 'This deterministic print already has defects from imaging, diffusion or thresholding.' :
+        'This deterministic print shows the mean response before photon fluctuations.';
+    } else if (addedDefects) {
+      explanation = 'Relative Poisson fluctuations grow as counts fall, and this draw adds defects compared with the deterministic print.';
+    } else if (lowNils) {
+      explanation = 'NILS below 2.1 flags shallow aerial edges, where small photon fluctuations can shift the developed contour.';
+    } else if (hasDefects) {
+      explanation = 'The deterministic print shows defects of the same types.';
+    } else {
+      explanation = 'Higher absorption or dose raises photon counts and reduces relative shot noise.';
+    }
+    const risk = state.noise && (addedDefects || lowNils);
+    const status = risk ? 'Stochastic risk' : hasDefects ? 'Print defects' : 'Expected physics';
+    diagnosis(status, risk || hasDefects ? 'caution' : 'info', photons + ' ' + explanation);
+  }
+
+  function renderControls() {
+    const { tool, mode, resist } = state;
+    const [view, controls, subtitle] = modeTitles[mode];
+    write('view-title', view);
+    write('control-title', controls);
+    write('control-sub', subtitle);
+    for (const key of ['tool', 'pattern', 'defocus', 'obscuration', 'sigma', 'resist', 'dose', 'threshold']) $(key).value = state[key];
+    $('obscuration').value = tool === 'high' ? state.obscuration : 0;
+    $('obscuration').disabled = tool !== 'high';
+    $('outline').checked = state.outline;
+    $('shot-noise').checked = state.noise;
+    $('next-seed').disabled = !state.noise;
+    $('mask').value = state.useOptimized ? 'optimized' : 'target';
+    $('binarize-mask').checked = usesBinaryMask();
+    show('binarize-mask-control', mode === 'resist' && transferred?.pattern === state.pattern && state.useOptimized);
+    write('defocus-out', signed(state.defocus));
+    write('obscuration-out', percent(tool === 'high' ? state.obscuration : 0));
+    write('sigma-out', format(state.sigma));
+    write('dose-out', state.dose + ' mJ/cm²');
+    write('threshold-out', format(state.threshold));
+    write('pupil-name', tool === 'high' && state.obscuration > 0 ? 'Annular pupil' : 'Clear pupil');
+    const blocked = zeroOrderBlocked();
+    write('pupil-note', format(TOOLS[tool].na / TOOLS[tool].wavelength, 3, ' cycles/nm cutoff') + (blocked ? ' · 0th order blocked' : ''));
+    $('pupil-note').classList.toggle('pupil-blocked', blocked);
+    write('resist-params', percent(RESISTS[resist].absorption) + ' absorption · ' + RESISTS[resist].sigma + ' nm Gaussian blur');
+    show('resist-controls', mode !== 'optics');
+    show('dose-control', mode === 'resist');
+    show('optics-actions', mode === 'optics');
+    show('resist-actions', mode === 'resist');
+    show('ilt-actions', mode === 'ilt');
+    show('mask-input', mode === 'resist' && transferred?.pattern === state.pattern);
+    setPressed('toggle-compare', state.compare);
+    setPressed('compare-resists', state.materialCompare);
+    const iteration = solver?.iteration ?? 0;
+    $('ilt-progress').value = iteration;
+    write('ilt-iteration', iteration + ' / ' + steps);
+    write('run-ilt', running ? 'Pause optimization' : iteration >= steps ? 'Run again' : iteration > 0 ? 'Resume optimization' : 'Run live ILT');
+    $('transfer-ilt').disabled = iteration === 0;
+    $('compare-initial-print').disabled = iteration === 0;
+    setPressed('compare-initial-print', state.compareInitialPrint);
+    write('ilt-status', solverMessage || '60 iterations · soft mask · deterministic objective');
+    drawPupil();
+  }
+
+  function metric(label, value, hint, tone = '') {
+    const node = document.createElement('div');
+    node.className = 'metric';
+    for (const [name, content] of [['metric-label', label], ['metric-value ' + tone, value], ['metric-hint', hint]]) {
+      const item = document.createElement('span');
+      item.className = name;
+      item.textContent = content;
+      node.append(item);
+    }
+    return node;
+  }
+
+  function initialComparison(initial, current, digits, unit = '') {
+    const comparison = 'Initial ' + format(initial, digits, unit) + ' → ' + format(current, digits, unit);
+    if (!(initial > 0) || !Number.isFinite(current)) return comparison;
+    const change = Math.round(100 * (current - initial) / initial);
+    return change ? comparison + ' · ' + (change < 0 ? 'down ' : 'up ') + percent(Math.abs(change) / 100) : comparison;
+  }
+
+  function renderMetrics(measurement, aerial, stochastic, exposure) {
+    const { epe, nils, missed, totalEdges, nilsEdges } = measurement;
+    const initial = state.mode === 'ilt' ? history[0] : null;
+    const epeHint = totalEdges ? missed + ' / ' + totalEdges + ' target-edge samples unmatched' : 'Target edges unavailable';
+    const nilsHint = nilsEdges ? nilsEdges + ' matched samples · reference 2.1' : 'No matched aerial crossings';
+    const epeCard = metric('Mean |EPE|', format(epe, 2, ' nm'), initial ? initialComparison(initial.epe, epe, 2, ' nm') : epeHint);
+    const nilsCard = metric('Mean aerial NILS', format(nils), initial ? initialComparison(initial.nils, nils, 2) : nilsHint, nils == null ? '' : nils < 2.1 ? 'bad' : 'good');
+    const metrics = [epeCard, nilsCard];
+    if (state.mode === 'optics') {
+      metrics.push(metric('Image contrast', format(imageContrast(aerial)), 'Michelson · selected system'));
+      metrics.push(metric('Photon energy', format(LabCore.photonEnergy(state.tool), 2, ' eV'), TOOLS[state.tool].wavelength + ' nm vacuum wavelength'));
+    } else if (state.mode === 'resist') {
+      const { ler, validSamples, referenceSamples, bridges, pinches, missing } = stochastic;
+      const coverage = referenceSamples ? validSamples / referenceSamples : 0;
+      const material = state.resist.toUpperCase();
+      const lerHint = state.noise ? (referenceSamples ? percent(coverage) + ' matched line edges' : 'Use a line pattern to measure LER') : 'Shot noise disabled';
+      metrics.push(metric('Shot-noise 3σ LER', state.noise ? format(ler, 2, ' nm') : '—', material + ' · ' + lerHint, ler != null && coverage < .75 ? 'warn' : ''));
+      metrics.push(metric('Bridge / pinch / miss', [bridges, pinches, missing].join(' / '), material + ' · ' + format(exposure.meanPhotons, 1) + ' mean photons per pixel', bridges + pinches + missing ? 'warn' : 'good'));
+    } else {
+      const first = history[0]?.loss;
+      const reduction = first > 0 ? (first - solver.loss) / first : 0;
+      metrics.push(metric('Objective loss', format(solver?.loss, 5), first ? percent(reduction) + ' below initial objective' : 'Pattern fidelity and smoothness', reduction > 0 ? 'good' : ''));
+      metrics.push(metric('Iteration', (solver?.iteration ?? 0) + ' / ' + steps, running ? 'Optimization running' : 'Optimizer ready'));
+    }
+    $('metrics').replaceChildren(...metrics);
+  }
+
+  function cutlineRow() {
+    let y = N / 2;
+    if (state.pattern === 'elbow') y = 93;
+    if (state.pattern === 'contacts') {
+      const target = targetFor(state.pattern).target;
+      let best = -1;
+      for (let j = N / 4; j < N * .75; j++) {
+        let occupied = 0;
+        for (let i = 0; i < N; i++) occupied += target[j * N + i];
+        const weight = occupied - Math.abs(j - N / 2) / N;
+        if (weight > best) { best = weight; y = j; }
+      }
+    }
+    return y;
+  }
+
+  function row(field, y = cutlineRow()) {
+    const profile = Array.from(field.subarray(y * N, (y + 1) * N), (value, x) => [(x + .5) * DX, value]);
+    return { y, profile };
+  }
+
+  function points(xs, ys) { return xs.map((x, i) => [x, ys[i]]); }
+  function series(label, color, data, options = {}) { return { label, color, data, ...options }; }
+  const thresholdLine = () => series('Threshold', colors.threshold, [[0, state.threshold], [N * DX, state.threshold]], { dashed: true });
+
+  function chartChoices(items) {
+    const container = $('chart-actions');
+    const signature = items.map(([id]) => id).join('|');
+    if (container.dataset.signature !== signature) {
+      container.dataset.signature = signature;
+      container.replaceChildren(...items.map(([id, label]) => {
+        const button = document.createElement('button');
+        button.className = 'button secondary';
+        button.type = 'button';
+        button.dataset.chart = id;
+        button.textContent = label;
+        return button;
+      }));
+    }
+    for (const button of container.children) button.setAttribute('aria-pressed', button.dataset.chart === state.chartView);
+  }
+
+  function renderChart(title, note, data, choices, summary) {
+    write('chart-title', title);
+    write('chart-note', note);
+    write('chart-summary', summary);
+    chartChoices(choices);
+    $('chart-legend').replaceChildren(...data.lines.map(line => {
+      const label = document.createElement('span');
+      label.style.setProperty('--series', line.color);
+      label.textContent = line.label;
+      return label;
+    }));
+    chartData = data;
+    drawChart();
+  }
+
+  function drawChart() {
+    if (!chartData || $('workspace').hidden) return;
+    const { lines, xRange, yRange, rightRange, xLabel, yLabel, rightLabel, markers = [] } = chartData;
+    const canvas = $('chart');
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    if (!width || !height) return;
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    const pixelWidth = Math.round(width * dpr);
+    const pixelHeight = Math.round(height * dpr);
+    if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
+    }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    const left = 47;
+    const right = width - (rightRange ? 48 : 20);
+    const top = 24;
+    const bottom = height - 31;
+    if (right <= left || bottom <= top) return;
+    const xPos = value => left + (value - xRange[0]) / (xRange[1] - xRange[0]) * (right - left);
+    const yPos = (value, range) => bottom - (value - range[0]) / (range[1] - range[0]) * (bottom - top);
+    const axisNumber = value => Number(value.toFixed(Math.abs(value) < 0.1 ? 3 : 2)).toString();
+    ctx.font = '11px Consolas, monospace';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#b6adc8';
+    ctx.textAlign = 'left';
+    ctx.fillText(yLabel, left, 11);
+    if (rightLabel) {
+      ctx.textAlign = 'right';
+      ctx.fillText(rightLabel, right, 11);
+    }
+    const xTicks = width < 430 ? 4 : 6;
+    for (let i = 0; i <= xTicks; i++) {
+      const value = xRange[0] + (xRange[1] - xRange[0]) * i / xTicks;
+      const x = xPos(value);
+      ctx.strokeStyle = '#302b3c';
+      ctx.beginPath();
+      ctx.moveTo(x, top);
+      ctx.lineTo(x, bottom);
+      ctx.stroke();
+      ctx.fillStyle = '#a59ab8';
+      ctx.textAlign = 'center';
+      ctx.fillText(Math.round(value), x, bottom + 11);
+    }
+    for (let i = 0; i <= 4; i++) {
+      const value = yRange[0] + (yRange[1] - yRange[0]) * i / 4;
+      const y = yPos(value, yRange);
+      ctx.strokeStyle = '#302b3c';
+      ctx.beginPath();
+      ctx.moveTo(left, y);
+      ctx.lineTo(right, y);
+      ctx.stroke();
+      ctx.fillStyle = '#a59ab8';
+      ctx.textAlign = 'right';
+      ctx.fillText(axisNumber(value), left - 6, y);
+      if (rightRange) {
+        ctx.textAlign = 'left';
+        ctx.fillText(axisNumber(rightRange[0] + (rightRange[1] - rightRange[0]) * i / 4), right + 6, y);
+      }
+    }
+    ctx.textAlign = 'center';
+    ctx.fillText(xLabel, (left + right) / 2, height - 6);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(left - 1, top - 1, right - left + 2, bottom - top + 2);
+    ctx.clip();
+    for (const x of markers) {
+      ctx.beginPath();
+      ctx.setLineDash([3, 4]);
+      ctx.strokeStyle = '#b6a4e26b';
+      ctx.moveTo(xPos(x), top);
+      ctx.lineTo(xPos(x), bottom);
+      ctx.stroke();
+    }
+    for (const line of lines) {
+      const range = line.right ? rightRange : yRange;
+      let previous = false;
+      ctx.strokeStyle = line.color;
+      ctx.fillStyle = line.color;
+      ctx.lineWidth = line.dashed ? 1 : 1.8;
+      ctx.setLineDash(line.dashed ? [4, 4] : []);
+      ctx.beginPath();
+      for (const [x, y] of line.data) {
+        if (!Number.isFinite(y)) { previous = false; continue; }
+        const px = xPos(x);
+        const py = yPos(y, range);
+        if (previous) ctx.lineTo(px, py);
+        else ctx.moveTo(px, py);
+        previous = true;
+      }
+      ctx.stroke();
+      if (!line.dashed && line.data.length < 20) {
+        for (const [x, y] of line.data) {
+          if (!Number.isFinite(y)) continue;
+          ctx.beginPath();
+          ctx.arc(xPos(x), yPos(y, range), 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  function focusResponse(target, geometry) {
+    const isOptics = state.mode === 'optics';
+    const binary = usesBinaryMask();
+    const models = isOptics ? [
+      { tool: 'low', mask: target, title: shortTools.low, color: colors.low },
+      { tool: 'high', mask: target, title: shortTools.high, color: colors.high }
+    ] : [
+      { tool: state.tool, mask: target, title: 'Target mask', color: colors.threshold },
+      ...(transferred?.pattern === state.pattern ? [{
+        tool: state.tool, mask: binary ? transferred.binary : transferred.mask,
+        title: binary ? 'Binarized ILT mask' : 'Optimized mask', color: colors.high
+      }] : [])
+    ];
+    const key = [isOptics, state.pattern, state.tool, state.obscuration, state.sigma, state.threshold, state.resist, transferred?.id, binary].join('/');
+    const defocus = [-60, -45, -30, -15, 0, 15, 30, 45, 60];
+    if (focusJob?.key !== key) {
+      const job = { key, count: 0, results: models.map(() => []) };
+      focusJob = job;
+      function sample() {
+        if (focusJob !== job) return;
+        const index = job.count;
+        if (index >= defocus.length) return;
+        for (const [k, model] of models.entries()) {
+          const aerial = aerialFor(model.mask, model.tool, defocus[index]);
+          const latent = isOptics ? aerial : expose(aerial, { tool: model.tool, noise: false }).expected;
+          job.results[k].push([defocus[index], LabMetrics.measure(geometry, aerial, latent, state.threshold).epe]);
+        }
+        job.count++;
+        if (state.chartView === 'focus' && state.mode !== 'methods') queueRender();
+        if (job.count < defocus.length) setTimeout(sample, 0);
+      }
+      setTimeout(sample, 0);
+    }
+    return {
+      lines: models.map((model, i) => series(model.title, model.color, focusJob.results[i])),
+      ready: focusJob.count === defocus.length
+    };
+  }
+
+  function showMeasurementCharts(target, geometry, exposure, comparison) {
+    const choices = [['profile', 'Line profile'], ['focus', 'Focus response']];
+    if (state.chartView === 'focus') {
+      const { lines, ready } = focusResponse(target, geometry);
+      renderChart('Focus response', ready ? 'Matched-threshold EPE over a ±60 nm sweep' : 'Sampling the defocus sweep…', {
+        lines, xRange: [-60, 60], yRange: [0, Math.ceil(geometry.searchNm + .1)], xLabel: 'Defocus (nm)', yLabel: 'EPE (nm)', markers: [state.defocus]
+      }, choices, ready ? lines.map(line => line.label + ' at zero defocus: ' + format(line.data[4][1], 2, ' nm EPE')).join('. ') : 'Sampling the focus sweep.');
+      return;
+    }
+    const profileY = cutlineRow();
+    const profile = field => row(field, profileY).profile;
+    let lines;
+    let title;
+    let note;
+    if (state.mode === 'optics') {
+      lines = (state.compare ? toolOrder : [state.tool]).map(tool => series(shortTools[tool], colors[tool], profile(aerialFor(target, tool))));
+      title = 'Aerial-image line profile';
+      note = 'Shared intensity scale';
+    } else {
+      lines = comparison ? resistOrder.map(resist => series(resist.toUpperCase(), colors[resist], profile(comparison[resist].latent))) : [
+        series(state.noise ? 'Sampled resist' : 'Deterministic resist', colors.high, profile(exposure.latent)),
+        ...(state.noise ? [series('Mean resist response', colors.low, profile(exposure.expected))] : [])
+      ];
+      title = 'Resist line profile';
+      note = state.noise ? 'Photon draw ' + state.seed : 'Deterministic exposure with Gaussian blur';
+    }
+    const yMax = Math.max(1, ...lines.flatMap(line => line.data.map(([, y]) => y)));
+    lines.push(thresholdLine());
+    renderChart(title, note + ' · Dashed cutline at row ' + profileY, {
+      lines, xRange: [0, N * DX], yRange: [0, Math.ceil(yMax * 4) / 4], xLabel: 'Wafer position (nm)', yLabel: 'Intensity (a.u.)'
+    }, choices, lines.map(line => line.label + ' peak ' + format(Math.max(...line.data.map(point => point[1])))).join('. '));
+  }
+
+  function showSolverChart() {
+    const choices = [['convergence', 'EPE / NILS'], ['loss', 'Objective']];
+    const xs = history.map(entry => entry.iteration);
+    const last = history.at(-1);
+    if (state.chartView === 'loss') {
+      renderChart('Objective loss', 'Pattern fidelity and mask smoothness', {
+        lines: [series('Objective', colors.high, points(xs, history.map(entry => entry.loss)))],
+        xRange: [0, steps], yRange: [0, Math.max(.001, history[0].loss * 1.05)], xLabel: 'Iteration', yLabel: 'Loss'
+      }, choices, 'Current objective ' + format(last.loss, 5));
+      return;
+    }
+    const epeMax = Math.max(2, ...history.map(entry => entry.epe));
+    const nilsMax = Math.max(4, ...history.map(entry => entry.nils));
+    renderChart('Pattern convergence', 'EPE uses the left axis. NILS uses the right axis.', {
+      lines: [
+        series('Mean |EPE|', colors.high, points(xs, history.map(entry => entry.epe))),
+        series('Mean NILS', colors.low, points(xs, history.map(entry => entry.nils)), { right: true })
+      ],
+      xRange: [0, steps], yRange: [0, Math.ceil(epeMax)], rightRange: [0, Math.ceil(nilsMax)], xLabel: 'Iteration', yLabel: 'EPE (nm)', rightLabel: 'NILS'
+    }, choices, 'Iteration ' + last.iteration + '. EPE ' + format(last.epe, 2, ' nm') + '. NILS ' + format(last.nils) + '.');
+  }
+
+  function recordStep() {
+    const { geometry } = targetFor(state.pattern);
+    const metrics = LabMetrics.measure(geometry, solver.aerial, solver.latent, state.threshold);
+    if (solver.iteration === 0) initialPrint = solver.printed.slice();
+    history.push({ iteration: solver.iteration, loss: solver.loss, ...metrics });
+  }
+
+  function render() {
+    renderFrame = 0;
+    const simulation = state.mode !== 'methods' && state.mode !== 'machine';
+    show('workspace', simulation);
+    show('machine-panel', state.mode === 'machine');
+    show('methods', state.mode === 'methods');
+    for (const tab of document.querySelectorAll('[role=tab]')) {
+      const active = tab.dataset.mode === state.mode;
+      tab.setAttribute('aria-selected', active);
+      tab.tabIndex = active ? 0 : -1;
+    }
+    for (const item of document.querySelectorAll('[data-preset]')) item.setAttribute('aria-pressed', item.dataset.preset === state.preset);
+    if (!simulation) return;
+    $('workspace').setAttribute('aria-labelledby', 'tab-' + state.mode);
+    const { target, geometry } = targetFor(state.pattern);
+    if (state.mode === 'ilt' && !solver) {
+      solver = LabCore.makeOptimizer(target, opticalModel().optics, { threshold: state.threshold, resist: state.resist });
+      recordStep();
+    }
+    renderControls();
+    write('experiment-note', experiments[state.preset]?.note || PATTERNS[state.pattern].name + ' · ' + shortTools[state.tool]);
+    const scale = $('scale-bar');
+    scale.style.setProperty('--scale-length', 100 * 20 / (N * DX) + 'cqi');
+    const fixedHeatScale = document.querySelector('.heat-scale');
+    fixedHeatScale.hidden = state.mode === 'resist' && state.materialCompare;
+    if (state.mode === 'ilt') {
+      map(0, 'Target layout', 'BINARY', 'Design intent', target, 'mask');
+      map(1, 'Optimized mask', 'AMPLITUDE', 'Continuous transmission', solver.mask, 'mask', target);
+      const compareInitial = state.compareInitialPrint && solver.iteration > 0;
+      const printIteration = compareInitial ? 0 : solver.iteration;
+      map(2, printIteration ? 'Optimized print' : 'Initial print', 'CONTOUR', 'Deterministic · iteration ' + printIteration,
+        compareInitial ? initialPrint : solver.printed, 'print', target);
+      fixedHeatScale.hidden = true;
+      renderMetrics(history.at(-1), solver.aerial);
+      renderDiagnosis(history.at(-1));
+      showSolverChart();
+      return;
+    }
+    const useTransferredMask = state.mode === 'resist' && state.useOptimized && transferred?.pattern === state.pattern;
+    const binaryMask = useTransferredMask && usesBinaryMask();
+    const mask = useTransferredMask ? (binaryMask ? transferred.binary : transferred.mask) : target;
+    const aerial = aerialFor(mask);
+    if (state.mode === 'optics') {
+      const printed = LabMetrics.binary(aerial, state.threshold);
+      if (state.compare) {
+        for (const [index, tool] of toolOrder.entries()) {
+          const { wavelength, na } = TOOLS[tool];
+          map(index, shortTools[tool], na + ' NA', wavelength + ' nm · aerial', aerialFor(target, tool), 'image', target);
+        }
+      } else {
+        map(0, 'Target layout', 'BINARY', 'Design intent', target, 'mask');
+        map(1, 'Aerial image', 'INTENSITY', 'Before resist', aerial, 'image', target);
+        map(2, 'Thresholded image', 'CONTOUR', 'Aerial image ≥ threshold', printed, 'print', target);
+      }
+      const measurement = LabMetrics.measure(geometry, aerial, aerial, state.threshold);
+      renderMetrics(measurement, aerial);
+      renderDiagnosis(measurement, aerial, geometry);
+      showMeasurementCharts(target, geometry);
+      return;
+    }
+    const exposure = expose(aerial);
+    const stochastic = LabMetrics.stochastic(geometry, exposure.latent, exposure.expected, state.threshold);
+    const comparison = state.materialCompare ? { [state.resist]: exposure } : null;
+    const maskTitle = useTransferredMask ? (binaryMask ? 'Binarized ILT mask' : 'Optimized mask') : 'Target mask';
+    map(0, maskTitle, useTransferredMask && !binaryMask ? 'AMPLITUDE' : 'BINARY', binaryMask ? 'Threshold · 0.50' : 'Wafer-plane mask',
+      mask, 'mask', useTransferredMask ? target : null);
+    if (comparison) {
+      const otherResist = state.resist === 'car' ? 'mor' : 'car';
+      comparison[otherResist] = expose(aerial, { resist: otherResist });
+      for (const [index, resist] of resistOrder.entries()) {
+        const result = comparison[resist];
+        const measures = resist === state.resist ? stochastic : LabMetrics.stochastic(geometry, result.latent, result.expected, state.threshold);
+        const ler = state.noise && measures.ler != null ? ' · ' + format(measures.ler, 1, ' nm LER') : '';
+        map(index + 1, resist.toUpperCase() + ' print', state.resist === resist ? 'SELECTED' : 'COMPARE', format(result.meanPhotons, 1, ' ph/px') + ler, result.printed, 'print', target);
+      }
+    } else {
+      map(1, 'Aerial image', 'INTENSITY', 'Before resist', aerial, 'image', target);
+      map(2, state.noise ? 'Sampled resist print' : 'Deterministic print', 'CONTOUR', state.noise ? 'Photon draw ' + state.seed : 'Mean resist response', exposure.printed, 'print', target);
+    }
+    const measurement = LabMetrics.measure(geometry, aerial, exposure.expected, state.threshold);
+    renderMetrics(measurement, aerial, stochastic, exposure);
+    renderDiagnosis(measurement, aerial, geometry, exposure, stochastic);
+    showMeasurementCharts(target, geometry, exposure, comparison);
+  }
+
+  function queueRender() {
+    if (!renderFrame) renderFrame = requestAnimationFrame(render);
+  }
+
+  function stopSolver() {
+    running = false;
+    if (solverFrame) cancelAnimationFrame(solverFrame);
+    solverFrame = 0;
+  }
+
+  function resetSolver(message = '') {
+    stopSolver();
+    solver = null;
+    initialPrint = null;
+    state.compareInitialPrint = false;
+    history = [];
+    solverMessage = message;
+  }
+
+  function tick() {
+    solverFrame = 0;
+    if (!running || !solver) return;
+    try {
+      LabCore.optimizeStep(solver);
+      recordStep();
+      if (solver.iteration >= steps) {
+        running = false;
+        solverMessage = 'Complete. Test this mask in the resist lab.';
+      }
+    } catch (error) {
+      stopSolver();
+      solverMessage = 'Optimization stopped: ' + error.message;
+    }
+    queueRender();
+    if (running) solverFrame = requestAnimationFrame(tick);
+  }
+
+  function changeMode(mode) {
+    if (state.mode === mode) return;
+    if (running) {
+      stopSolver();
+      solverMessage = 'Paused. Resume when ready.';
+    }
+    state.mode = mode;
+    state.chartView = mode === 'ilt' ? 'convergence' : 'profile';
+    if (experiments[state.preset]?.mode !== mode) state.preset = '';
+    queueRender();
+  }
+
+  for (const tab of document.querySelectorAll('[role=tab]')) {
+    tab.addEventListener('click', () => changeMode(tab.dataset.mode));
+    tab.addEventListener('keydown', event => {
+      const tabs = Array.from(document.querySelectorAll('[role=tab]'));
+      const index = tabs.indexOf(tab);
+      const moves = { ArrowLeft: (index + tabs.length - 1) % tabs.length, ArrowRight: (index + 1) % tabs.length, Home: 0, End: tabs.length - 1 };
+      if (!(event.key in moves)) return;
+      event.preventDefault();
+      const next = tabs[moves[event.key]];
+      changeMode(next.dataset.mode);
+      next.focus();
+    });
+  }
+  function activatePreset(preset) {
+    const leavingMachine = state.mode === 'machine';
+    resetSolver();
+    const outline = state.outline;
+    Object.assign(state, defaultSettings, experiments[preset], { preset, outline });
+    if (state.mode === 'ilt') state.chartView = 'convergence';
+    focusJob = null;
+    queueRender();
+    if (leavingMachine) requestAnimationFrame(() => {
+      if (state.preset !== preset) return;
+      $('workspace').focus({ preventScroll: true });
+      $('workspace').scrollIntoView({ block: 'start', behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+    });
+  }
+  for (const item of document.querySelectorAll('[data-preset]')) item.addEventListener('click', () => activatePreset(item.dataset.preset));
+  for (const key of ['tool', 'pattern', 'defocus', 'obscuration', 'sigma', 'resist', 'dose', 'threshold']) {
+    const element = $(key);
+    element.addEventListener(element.type === 'range' ? 'input' : 'change', () => {
+      const value = element.type === 'range' ? Number(element.value) : element.value;
+      if (state[key] === value) return;
+      state[key] = value;
+      if (key === 'pattern') state.useOptimized = transferred?.pattern === value && state.useOptimized;
+      if (key !== 'dose') resetSolver();
+      if (key !== 'defocus' && key !== 'dose') focusJob = null;
+      if (key === 'pattern') state.preset = '';
+      queueRender();
+    });
+  }
+  $('outline').addEventListener('change', event => { state.outline = event.target.checked; queueRender(); });
+  $('shot-noise').addEventListener('change', event => { state.noise = event.target.checked; queueRender(); });
+  $('mask').addEventListener('change', event => { state.useOptimized = event.target.value === 'optimized'; queueRender(); });
+  $('binarize-mask').addEventListener('change', event => {
+    state.binarizeMask = event.target.checked;
+    queueRender();
+  });
+  $('next-seed').addEventListener('click', () => { state.seed = (state.seed + 1) >>> 0; queueRender(); });
+  $('toggle-compare').addEventListener('click', () => { state.compare = !state.compare; queueRender(); });
+  $('compare-resists').addEventListener('click', () => { state.materialCompare = !state.materialCompare; queueRender(); });
+  for (let index = 0; index < toolOrder.length; index++) {
+    $('select-map-' + index).addEventListener('click', () => {
+      const choice = mapChoice(index);
+      if (!choice || state[choice.key] === choice.value) return;
+      const select = $(choice.key);
+      select.value = choice.value;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  }
+  $('chart-actions').addEventListener('click', event => {
+    const id = event.target.dataset.chart;
+    if (id) { state.chartView = id; queueRender(); }
+  });
+  $('run-ilt').addEventListener('click', () => {
+    if (running) {
+      stopSolver();
+      solverMessage = 'Paused. Resume when ready.';
+      queueRender();
+      return;
+    }
+    if (!solver || solver.iteration >= steps) {
+      resetSolver();
+      const { target } = targetFor(state.pattern);
+      solver = LabCore.makeOptimizer(target, opticalModel().optics, { threshold: state.threshold, resist: state.resist });
+      recordStep();
+    }
+    solverMessage = 'Optimizing the mask with the adjoint gradient.';
+    running = true;
+    queueRender();
+    solverFrame = requestAnimationFrame(tick);
+  });
+  $('reset-ilt').addEventListener('click', () => { resetSolver(); queueRender(); });
+  $('compare-initial-print').addEventListener('click', () => {
+    if (!solver?.iteration) return;
+    state.compareInitialPrint = !state.compareInitialPrint;
+    queueRender();
+  });
+  $('transfer-ilt').addEventListener('click', () => {
+    if (!solver?.iteration) return;
+    const mask = solver.mask.slice();
+    transferred = { mask, binary: LabMetrics.binary(mask, .5), pattern: state.pattern, id: (transferred?.id || 0) + 1 };
+    state.useOptimized = true;
+    state.binarizeMask = false;
+    state.materialCompare = false;
+    changeMode('resist');
+    $('tab-resist').focus({ preventScroll: true });
+  });
+  $('verify').addEventListener('click', () => {
+    show('verification', true);
+    try {
+      const { fftError, parsevalError, adjointError, passed } = LabCore.verify();
+      const verdict = document.createElement('strong');
+      verdict.textContent = passed ? 'All numerical checks passed' : 'A numerical check exceeded tolerance';
+      const list = document.createElement('ul');
+      for (const [name, value, tolerance] of [
+        ['FFT maximum round-trip error', fftError, '1e−10'],
+        ['Parseval relative energy error', parsevalError, '1e−10'],
+        ['Adjoint relative finite-difference error', adjointError, '1e−5']
+      ]) {
+        const item = document.createElement('li');
+        item.textContent = name + ' · ' + value.toExponential(2) + ' (tolerance ' + tolerance + ')';
+        list.append(item);
+      }
+      $('verification').replaceChildren(verdict, list);
+    } catch (error) {
+      write('verification', 'Check failed: ' + error.message);
+    }
+  });
+  window.addEventListener('resize', drawChart);
+  write('grid-pitch', DX + ' nm');
+  setupMachineExplorer();
+  render();
+})();
+  </script>
+</body>
+</html>
